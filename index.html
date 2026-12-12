@@ -1,0 +1,1218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Steezy Sound App</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --card: #181c23;
+    --border: #2a303c;
+    --accent: #00e5ff;
+    --seat: #ff5252;
+    --pedal: #69f0ae;
+    --gong: #ffd740;
+    --text: #f0f4f8;
+    --muted: #8b95a5;
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0 auto; max-width: 900px; padding: 12px; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding-bottom: 10px; border-bottom: 1px solid var(--border); margin-bottom: 12px;
+  }
+  h1 { font-size: 1.15rem; margin: 0; letter-spacing: 0.5px; color: var(--accent); }
+  .power-btn {
+    background: #232934; color: var(--text); border: 1px solid var(--border);
+    padding: 8px 14px; border-radius: 8px; font-weight: 700; font-size: 0.9rem; cursor: pointer;
+  }
+  .power-btn.active { background: #00c853; color: #000; border-color: #00c853; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+  .tab {
+    flex: 1; padding: 10px 4px; background: var(--card); border: 1px solid var(--border);
+    color: var(--muted); border-radius: 8px; font-weight: 600; font-size: 0.8rem; text-align: center; cursor: pointer;
+  }
+  .tab.active { border-color: var(--accent); color: var(--accent); background: #16222a; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px; margin-bottom: 12px;
+  }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .row:last-child { margin-bottom: 0; }
+  label { font-size: 0.82rem; color: var(--muted); font-weight: 600; }
+  input[type=range] { width: 100%; accent-color: var(--accent); height: 22px; cursor: pointer; }
+  .btn-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .btn-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  button.ctrl {
+    background: #232934; color: var(--text); border: 1px solid var(--border);
+    padding: 9px 8px; border-radius: 8px; font-size: 0.82rem; font-weight: 600; cursor: pointer;
+  }
+  button.ctrl.active { background: var(--accent); color: #000; border-color: var(--accent); }
+  button.mute.muted { background: #b71c1c; color: #fff; border-color: #ff5252; }
+  .seq-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+  .step-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin-bottom: 12px; }
+  .step {
+    height: 38px; background: #222731; border: 1px solid var(--border);
+    border-radius: 6px; display: flex; align-items: center; justify-content: center;
+    font-size: 0.8rem; color: var(--muted); font-weight: 700; cursor: pointer;
+  }
+  .step.seat.on { background: var(--seat) !important; color: #000 !important; border-color: var(--seat) !important; }
+  .step.pedal.on { background: var(--pedal) !important; color: #000 !important; border-color: var(--pedal) !important; }
+  .step.gong.on { background: var(--gong) !important; color: #000 !important; border-color: var(--gong) !important; }
+  .step.now { outline: 2px solid #ffffff; outline-offset: -2px; }
+  .badge-seat { color: var(--seat); }
+  .badge-pedal { color: var(--pedal); }
+  .badge-gong { color: var(--gong); }
+</style>
+</head><body>
+  <header>
+    <h1>STEEZY SOUND APP</h1>
+    <button id="powerBtn" class="power-btn">START AUDIO</button>
+  </header>
+
+  <div class="card">
+    <div class="row">
+      <button id="muteMasterBtn" class="ctrl mute" style="flex:1;">MUTE ALL</button>
+      <button id="muteSeatBtn" class="ctrl mute" style="flex:1;">MUTE SEAT</button>
+      <button id="mutePedalBtn" class="ctrl mute" style="flex:1;">MUTE PEDALS</button>
+    </div>
+    <div class="row" style="margin-top:8px;">
+      <label style="flex:1;">SEAT GAIN <span id="seatVolVal">90%</span></label>
+      <input type="range" id="seatVol" min="0" max="150" value="90" style="flex:2;">
+    </div>
+    <div class="row">
+      <label style="flex:1;">PEDAL GAIN <span id="pedalVolVal">75%</span></label>
+      <input type="range" id="pedalVol" min="0" max="150" value="75" style="flex:2;">
+    </div>
+    <div class="row" style="margin-top:6px;">
+      <button id="swapBtn" class="ctrl" style="flex:1;">CHANNELS: L = SEAT | R = PEDALS</button>
+      <button id="outDeviceBtn" class="ctrl" style="flex:1;border-color:var(--accent);color:var(--accent);">OUTPUT: WINDOWS DEFAULT</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" data-tab="seqPanel">BEAT &amp; GONG</div>
+    <div class="tab" data-tab="syncPanel">GAME SYNC</div>
+    <div class="tab" data-tab="engPanel">ENGINE SIM</div>
+    <div class="tab" data-tab="purrPanel">PURR &amp; TONES</div>
+  </div>
+
+  <div id="seqPanel" class="panel active">
+    <div class="card">
+      <div class="row">
+        <button id="seqPlayBtn" class="ctrl" style="flex:1.2;">PLAY LOOP</button>
+        <button id="stepCountBtn" class="ctrl" style="flex:1;">16 STEPS</button>
+        <button id="gongModeBtn" class="ctrl" style="flex:1.2;">GONG: FIXED</button>
+      </div>
+      <div class="row" style="margin-top:8px;">
+        <label style="flex:1;">TEMPO: <span id="bpmVal">105</span> BPM</label>
+        <input type="range" id="bpmSlider" min="40" max="180" value="105" style="flex:2;">
+      </div>
+      <div class="btn-grid-3" style="margin-top:8px;">
+        <button class="ctrl seq-preset" data-preset="shaolin" style="border-color:var(--gong);color:var(--gong);">SHAOLIN GONG</button>
+        <button class="ctrl seq-preset" data-preset="deep31" style="border-color:var(--seat);color:var(--seat);">DEEP 31HZ GONG</button>
+        <button class="ctrl seq-preset" data-preset="accident" style="border-color:var(--accent);color:var(--accent);">40 BPM ACCIDENT</button>
+        <button class="ctrl seq-preset" data-preset="groove">4/4 GROOVE</button>
+        <button class="ctrl seq-preset" data-preset="heart">HEARTBEAT</button>
+        <button class="ctrl seq-preset" data-preset="clear">CLEAR GRID</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <input type="text" id="beatNameInput" placeholder="Name your beat (e.g. Deep 31Hz)" style="flex:2;padding:9px;border-radius:8px;border:1px solid var(--border);background:#222731;color:var(--text);font-size:0.82rem;">
+        <button id="saveBeatBtn" class="ctrl active" style="flex:1;">SAVE BEAT</button>
+      </div>
+      <div class="row" style="margin-top:6px;">
+        <select id="savedBeatsSelect" style="flex:2;padding:9px;border-radius:8px;border:1px solid var(--border);background:#222731;color:var(--text);font-size:0.82rem;">
+          <option value="">-- Saved Beats --</option>
+        </select>
+        <button id="loadBeatBtn" class="ctrl" style="flex:0.7;">LOAD</button>
+        <button id="delBeatBtn" class="ctrl mute" style="flex:0.7;">DEL</button>
+      </div>
+      <div class="row" style="margin-top:6px;">
+        <button id="copyCodeBtn" class="ctrl" style="flex:1;">COPY BEAT CODE</button>
+        <button id="pasteCodeBtn" class="ctrl" style="flex:1;">PASTE BEAT CODE</button>
+      </div>
+    </div>    <div class="card">
+      <div class="seq-header">
+        <span class="badge-seat" style="font-weight:700;font-size:0.82rem;">SUB KICK (SEAT)</span>
+        <span style="font-size:0.78rem;color:var(--muted);"><span id="kickFreqVal">38</span> Hz | VOL <span id="kickVolVal">95</span>%</span>
+      </div>
+      <div class="row">
+        <input type="range" id="kickFreq" min="22" max="65" value="38" style="flex:1.4;">
+        <input type="range" id="kickVol" min="0" max="100" value="95" style="flex:1;">
+      </div>
+      <div id="grid-kick" class="step-grid"></div>
+
+      <div class="seq-header">
+        <span class="badge-pedal" style="font-weight:700;font-size:0.82rem;">PEDAL PUNCH (PEDALS)</span>
+        <span style="font-size:0.78rem;color:var(--muted);"><span id="pedalFreqVal">85</span> Hz | VOL <span id="pedalVolTrackVal">85</span>%</span>
+      </div>
+      <div class="row">
+        <input type="range" id="pedalFreq" min="45" max="140" value="85" style="flex:1.4;">
+        <input type="range" id="pedalVolTrack" min="0" max="100" value="85" style="flex:1;">
+      </div>
+      <div id="grid-pedal" class="step-grid"></div>
+
+      <div class="seq-header">
+        <span class="badge-gong" style="font-weight:700;font-size:0.82rem;">GONG 1 (STEREO)</span>
+        <span style="font-size:0.78rem;color:var(--muted);"><span id="gong1FreqVal">110</span> Hz | VOL <span id="gong1VolVal">80</span>%</span>
+      </div>
+      <div class="row">
+        <input type="range" id="gong1Freq" min="45" max="320" value="110" style="flex:1.4;">
+        <input type="range" id="gong1Vol" min="0" max="100" value="80" style="flex:1;">
+      </div>
+      <div id="grid-gong1" class="step-grid"></div>
+
+      <div class="seq-header">
+        <span class="badge-gong" style="font-weight:700;font-size:0.82rem;">GONG 2 (STEREO)</span>
+        <span style="font-size:0.78rem;color:var(--muted);"><span id="gong2FreqVal">165</span> Hz | VOL <span id="gong2VolVal">80</span>%</span>
+      </div>
+      <div class="row">
+        <input type="range" id="gong2Freq" min="55" max="440" value="165" style="flex:1.4;">
+        <input type="range" id="gong2Vol" min="0" max="100" value="80" style="flex:1;">
+      </div>
+      <div id="grid-gong2" class="step-grid"></div>
+
+      <div class="row" style="margin-top:8px;">
+        <button id="strikeGong1Btn" class="ctrl" style="flex:1;border-color:var(--gong);color:var(--gong);">STRIKE GONG 1</button>
+        <button id="strikeGong2Btn" class="ctrl" style="flex:1;border-color:var(--gong);color:var(--gong);">STRIKE GONG 2</button>
+      </div>
+      <div class="row" style="margin-top:8px;">
+        <label style="flex:1;">GONG RING: <span id="gongDecayVal">6.5</span>s</label>
+        <input type="range" id="gongDecay" min="10" max="150" value="65" style="flex:2;">
+      </div>
+      <div class="row">
+        <label style="flex:1;">SHIMMER: <span id="gongShimmerVal">60</span>%</label>
+        <input type="range" id="gongShimmer" min="0" max="100" value="60" style="flex:2;">
+      </div>
+      <div class="row">
+        <label style="flex:1;">PITCH BLOOM: <span id="gongBloomVal">+4</span>%</label>
+        <input type="range" id="gongBloom" min="-20" max="20" value="4" style="flex:2;">
+      </div>
+      <div class="row">
+        <label style="flex:1;">STEREO SPREAD: <span id="gongSpreadVal">WIDE</span></label>
+        <input type="range" id="gongSpread" min="0" max="100" value="75" style="flex:2;">
+      </div>
+    </div>
+  </div>  <div id="syncPanel" class="panel">
+    <div class="card">
+      <div class="row">
+        <button id="micSyncBtn" class="ctrl" style="flex:1;border-color:var(--accent);color:var(--accent);">MIC SYNC: OFF</button>
+        <button id="pcSyncBtn" class="ctrl" style="flex:1;border-color:var(--gong);color:var(--gong);">PC AUDIO SYNC: OFF</button>
+      </div>
+      <div class="row" style="margin-top:6px;">
+        <select id="micInputSelect" style="flex:1;padding:9px;border-radius:8px;border:1px solid var(--border);background:#222731;color:var(--text);font-size:0.82rem;">
+          <option value="">-- Default Mic / Input Device --</option>
+        </select>
+        <button id="refreshInputsBtn" class="ctrl" style="flex:0.45;">SCAN INPUTS</button>
+      </div>
+      <p style="font-size:0.78rem;color:var(--muted);margin:8px 0;">
+        Pure zero-latency sub-bass crossover (&lt;105 Hz on PC, &lt;240 Hz on Mic) + 55 Hz punch boost. Extra synth hits stay OFF unless toggled below.
+      </p>
+      <div style="background:#11141a;border:1px solid var(--border);border-radius:8px;padding:6px;margin-bottom:10px;">
+        <div style="font-size:0.72rem;color:var(--muted);margin-bottom:4px;display:flex;justify-content:space-between;">
+          <span>LIVE BASS ENERGY</span>
+          <span id="micLevelTxt">0%</span>
+        </div>
+        <div style="width:100%;height:12px;background:#222731;border-radius:6px;overflow:hidden;">
+          <div id="micMeterBar" style="width:0%;height:100%;background:linear-gradient(90deg, var(--pedal), var(--gong), var(--seat));transition:width 0.05s;"></div>
+        </div>
+      </div>
+      <div class="row">
+        <label style="flex:1;color:var(--seat);">SEAT SUB GAIN: <span id="syncSeatGainVal">100</span>%</label>
+        <input type="range" id="syncSeatGain" min="0" max="150" value="100" style="flex:2;">
+      </div>
+      <div class="row">
+        <label style="flex:1;color:var(--pedal);">PEDAL SUB GAIN: <span id="syncPedalGainVal">80</span>%</label>
+        <input type="range" id="syncPedalGain" min="0" max="150" value="80" style="flex:2;">
+      </div>
+      <div class="row">
+        <label style="flex:1;">EXTRA HIT SENS: <span id="micSensVal">65</span>%</label>
+        <input type="range" id="micSens" min="10" max="150" value="65" style="flex:2;">
+      </div>
+      <div class="row">
+        <label style="flex:1;">EXTRA HIT THRESH: <span id="micThreshVal">55</span>%</label>
+        <input type="range" id="micThresh" min="10" max="90" value="55" style="flex:2;">
+      </div>
+      <div class="row" style="margin-top:8px;">
+        <button id="micKickHitBtn" class="ctrl" style="flex:1;">EXTRA KICK: OFF</button>
+        <button id="micPedalHitBtn" class="ctrl" style="flex:1;">EXTRA PEDAL: OFF</button>
+        <button id="micGongHitBtn" class="ctrl" style="flex:1;">EXTRA GONG: OFF</button>
+      </div>
+    </div>
+  </div>  <div id="engPanel" class="panel">
+    <div class="card">
+      <div class="row">
+        <button id="engToggleBtn" class="ctrl" style="flex:1;">ENGINE: OFF</button>
+        <button id="launchBtn" class="ctrl" style="flex:1;border-color:#ff9100;color:#ff9100;">HOLD 2-STEP LAUNCH</button>
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <label style="flex:1;">RPM: <span id="rpmVal">575</span></label>
+        <input type="range" id="rpmSlider" min="500" max="8200" value="575" style="flex:2.2;">
+      </div>
+      <div class="row">
+        <label style="flex:1;">CAM CHOP: <span id="chopVal">65%</span></label>
+        <input type="range" id="chopSlider" min="0" max="100" value="65" style="flex:2.2;">
+      </div>
+      <div class="btn-grid" style="margin-top:8px;">
+        <button class="ctrl eng-preset active" data-eng="sbc">SBC V8 (575 IDLE)</button>
+        <button class="ctrl eng-preset" data-eng="bbc">BIG-BLOCK V8</button>
+        <button class="ctrl eng-preset" data-eng="fpc">FLAT-PLANE V8</button>
+        <button class="ctrl eng-preset" data-eng="rotary">13B ROTARY</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="purrPanel" class="panel">
+    <div class="card">
+      <div class="row">
+        <button id="purrToggleBtn" class="ctrl" style="flex:1;">5-LAYER PURR: OFF</button>
+        <button id="breathToggleBtn" class="ctrl active" style="flex:1;">BREATHING WAVE: ON</button>
+      </div>
+      <div class="row" style="margin-top:8px;">
+        <label style="flex:1;">BREATH SPEED: <span id="breathRateVal">0.16</span> Hz</label>
+        <input type="range" id="breathRate" min="5" max="60" value="16" style="flex:2;">
+      </div>
+      <div class="row">
+        <label style="flex:1;">BREATH DEPTH: <span id="breathDepthVal">65</span>%</label>
+        <input type="range" id="breathDepth" min="0" max="100" value="65" style="flex:2;">
+      </div>
+      <div class="row">
+        <label style="flex:1;">PEDAL PURR MIX: <span id="purrPedalMixVal">35</span>%</label>
+        <input type="range" id="purrPedalMix" min="0" max="100" value="35" style="flex:2;">
+      </div>
+    </div>
+
+    <div class="card" id="purrLayersBox"></div>
+
+    <div class="card">
+      <div class="row">
+        <label style="flex:1;">CUSTOM TONE: <span id="customFreqVal">40</span> Hz</label>
+        <input type="range" id="customFreq" min="15" max="200" value="40" style="flex:2;">
+      </div>
+      <div class="row">
+        <button id="customToneBtn" class="ctrl" style="width:100%;">CUSTOM TONE: OFF</button>
+      </div>
+    </div>
+  </div><script>
+let ctx = null, isRunning = false;
+let seatGain, pedalGain, merger;
+let muteMaster = false, muteSeat = false, mutePedal = false, swapped = false;
+
+function parsePat(str) {
+  return str.split('').map(Number);
+}
+
+const state = {
+  steps: 16, gongEvolving: false, bpm: 105,
+  seqPlaying: false, currentStep: 0, loopCount: 0, seqTimer: null,
+  patterns: {
+    kick: parsePat('1000100010001000'),
+    pedal: parsePat('0000100000001000'),
+    gong1: parsePat('1000001000001000'),
+    gong2: parsePat('0000100000001010')
+  },
+  engOn: false, engType: 'sbc', rpm: 575, chop: 0.65, launching: false,
+  purrOn: false, breathOn: true, customOn: false
+};
+
+const purrDefaults = new Array(
+  { freq: 27, vol: 90, muted: false },
+  { freq: 82, vol: 65, muted: false },
+  { freq: 46, vol: 80, muted: false },
+  { freq: 43, vol: 80, muted: false },
+  { freq: 49, vol: 75, muted: false }
+);
+
+let engOsc1, engOsc2, engGain, engFilter;
+let purrNodes = new Array();
+let breathLfo, breathGain, customOsc, customGain;
+let activeGong1 = null, activeGong2 = null, lastGongPreview = 0;
+const gongScales = new Array(1, 1.125, 1.25, 1.5, 1.667, 2);
+
+async function ensureAudioOn() {
+  if (!ctx) {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    ctx = new AudioCtx();
+    seatGain = ctx.createGain();
+    pedalGain = ctx.createGain();
+    merger = ctx.createChannelMerger(2);
+    updateRouting();
+    merger.connect(ctx.destination);
+    setupContinuousNodes();
+  }
+  if (ctx.state === 'suspended') await ctx.resume();
+  if (!isRunning) {
+    isRunning = true;
+    const pBtn = document.getElementById('powerBtn');
+    if (pBtn) {
+      pBtn.textContent = 'AUDIO ON';
+      pBtn.classList.add('active');
+    }
+    updateContinuousStates();
+  }
+}
+
+function updateRouting() {
+  if (!ctx) return;
+  seatGain.disconnect();
+  pedalGain.disconnect();
+  const sVol = (muteMaster || muteSeat) ? 0 : document.getElementById('seatVol').value / 100;
+  const pVol = (muteMaster || mutePedal) ? 0 : document.getElementById('pedalVol').value / 100;
+  seatGain.gain.setTargetAtTime(sVol, ctx.currentTime, 0.02);
+  pedalGain.gain.setTargetAtTime(pVol, ctx.currentTime, 0.02);
+  seatGain.connect(merger, 0, swapped ? 1 : 0);
+  pedalGain.connect(merger, 0, swapped ? 0 : 1);
+}
+
+function setupContinuousNodes() {
+  engOsc1 = ctx.createOscillator();
+  engOsc2 = ctx.createOscillator();
+  engFilter = ctx.createBiquadFilter();
+  engGain = ctx.createGain();
+  engOsc1.type = 'sawtooth';
+  engOsc2.type = 'triangle';
+  engFilter.type = 'lowpass';
+  engFilter.frequency.value = 140;
+  engGain.gain.value = 0;
+  engOsc1.connect(engFilter);
+  engOsc2.connect(engFilter);
+  engFilter.connect(engGain);
+  engGain.connect(seatGain);
+  engGain.connect(pedalGain);
+  engOsc1.start();
+  engOsc2.start();
+
+  breathLfo = ctx.createOscillator();
+  breathGain = ctx.createGain();
+  breathLfo.frequency.value = 0.16;
+  breathGain.gain.value = 0.08;
+  breathLfo.connect(breathGain);
+  breathLfo.start();
+
+  purrDefaults.forEach(layer => {
+    const osc = ctx.createOscillator();
+    const sG = ctx.createGain();
+    const pG = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = layer.freq;
+    sG.gain.value = 0;
+    pG.gain.value = 0;
+    breathGain.connect(sG.gain);
+    osc.connect(sG);
+    osc.connect(pG);
+    sG.connect(seatGain);
+    pG.connect(pedalGain);
+    osc.start();
+    purrNodes.push({ osc: osc, sG: sG, pG: pG });
+  });
+
+  customOsc = ctx.createOscillator();
+  customGain = ctx.createGain();
+  customOsc.type = 'sine';
+  customOsc.frequency.value = 40;
+  customGain.gain.value = 0;
+  customOsc.connect(customGain);
+  customGain.connect(seatGain);
+  customGain.connect(pedalGain);
+  customOsc.start();
+}function triggerKick() {
+  if (!ctx || !isRunning) return;
+  const vol = parseFloat(document.getElementById('kickVol').value) / 100;
+  if (vol <= 0.01) return;
+  const now = ctx.currentTime;
+  const base = parseFloat(document.getElementById('kickFreq').value);
+  const osc = ctx.createOscillator();
+  const g = ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(base * 2.4, now);
+  osc.frequency.exponentialRampToValueAtTime(base, now + 0.08);
+  g.gain.setValueAtTime(vol, now);
+  g.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+  osc.connect(g);
+  g.connect(seatGain);
+  osc.start(now);
+  osc.stop(now + 0.36);
+}
+
+function triggerPedal() {
+  if (!ctx || !isRunning) return;
+  const vol = parseFloat(document.getElementById('pedalVolTrack').value) / 100;
+  if (vol <= 0.01) return;
+  const now = ctx.currentTime;
+  const base = parseFloat(document.getElementById('pedalFreq').value);
+  const osc = ctx.createOscillator();
+  const g = ctx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(base * 1.8, now);
+  osc.frequency.exponentialRampToValueAtTime(base, now + 0.05);
+  g.gain.setValueAtTime(vol, now);
+  g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+  osc.connect(g);
+  g.connect(pedalGain);
+  osc.start(now);
+  osc.stop(now + 0.24);
+}
+
+function triggerGong(which, stepIdx) {
+  if (!ctx || !isRunning) return;
+  const vol = parseFloat(document.getElementById(which === 1 ? 'gong1Vol' : 'gong2Vol').value) / 100;
+  if (vol <= 0.01) return;
+  const now = ctx.currentTime;
+  let base = parseFloat(document.getElementById(which === 1 ? 'gong1Freq' : 'gong2Freq').value);
+  const decay = parseFloat(document.getElementById('gongDecay').value) / 10;
+  const shimmer = parseFloat(document.getElementById('gongShimmer').value) / 100;
+  const bloom = parseFloat(document.getElementById('gongBloom').value) / 100;
+  const spread = parseFloat(document.getElementById('gongSpread').value) / 100;
+  let mult = 1;
+
+  if (state.gongEvolving) {
+    const idx = (stepIdx + state.loopCount + which) % gongScales.length;
+    mult = gongScales.at(idx);
+    base = base * mult;
+  }
+
+  const panSeat = which === 1 ? (0.5 + 0.5 * spread) : (0.5 - 0.35 * spread);
+  const panPedal = which === 1 ? (0.5 - 0.35 * spread) : (0.5 + 0.5 * spread);
+
+  const oscList = new Array();
+  new Array(0.5, 1, 1.414, 2.02, 2.76).forEach((ratio, idx) => {
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    const sG = ctx.createGain();
+    const pG = ctx.createGain();
+    osc.type = idx <= 1 ? 'sine' : 'triangle';
+
+    const startF = base * ratio;
+    const bloomF = startF * (1 + bloom * (idx === 0 ? 0.5 : 1));
+    osc.frequency.setValueAtTime(startF, now);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(16, bloomF), now + Math.min(decay * 0.6, 3.0));
+
+    const weight = idx === 0 ? 0.45 : (idx === 1 ? 0.65 : (0.38 * shimmer) / idx);
+    const amp = weight * vol;
+    const holdTime = decay * 0.45;
+
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(amp, now + 0.04);
+    g.gain.setTargetAtTime(amp * 0.65, now + 0.05, holdTime * 0.4);
+    g.gain.exponentialRampToValueAtTime(0.0005, now + decay);
+
+    sG.gain.value = Math.max(0.15, panSeat);
+    pG.gain.value = Math.max(0.15, panPedal);
+
+    osc.connect(g);
+    g.connect(sG);
+    g.connect(pG);
+    sG.connect(seatGain);
+    pG.connect(pedalGain);
+
+    osc.start(now);
+    osc.stop(now + decay + 0.1);
+    oscList.push({ osc: osc, ratio: ratio * mult });
+  });
+
+  const info = { list: oscList, end: now + decay };
+  if (which === 1) activeGong1 = info;
+  else activeGong2 = info;
+}
+
+function renderGrids() {
+  new Array('kick', 'pedal', 'gong1', 'gong2').forEach(track => {
+    const el = document.getElementById('grid-' + track);
+    if (!el) return;
+    el.innerHTML = '';
+    const colorClass = track === 'kick' ? 'seat' : (track === 'pedal' ? 'pedal' : 'gong');
+    for (let i = 0; i < state.steps; i++) {
+      const btn = document.createElement('div');
+      const activeStep = state.patterns[track].at(i) === 1;
+      btn.className = 'step ' + colorClass + (activeStep ? ' on' : '');
+      btn.textContent = i + 1;
+      btn.dataset.step = i;
+      btn.onclick = async () => {
+        await ensureAudioOn();
+        const next = state.patterns[track].at(i) ? 0 : 1;
+        state.patterns[track].splice(i, 1, next);
+        btn.classList.toggle('on', next === 1);
+        if (next === 1) {
+          if (track === 'kick') triggerKick();
+          if (track === 'pedal') triggerPedal();
+          if (track === 'gong1') triggerGong(1, i);
+          if (track === 'gong2') triggerGong(2, i);
+        }
+      };
+      el.appendChild(btn);
+    }
+  });
+}
+
+function buildPurrUI() {
+  const box = document.getElementById('purrLayersBox');
+  if (!box) return;
+  box.innerHTML = '';
+  purrDefaults.forEach((layer, idx) => {
+    const wrap = document.createElement('div');
+    wrap.style.marginBottom = '10px';
+    wrap.style.paddingBottom = '8px';
+    wrap.style.borderBottom = idx < 4 ? '1px solid var(--border)' : 'none';
+    wrap.innerHTML =
+      '<div class="seq-header">' +
+        '<span style="font-weight:700;font-size:0.8rem;color:var(--accent);">LAYER ' + (idx + 1) + ': <span id="pFreqTxt' + idx + '">' + layer.freq + '</span> Hz | VOL <span id="pVolTxt' + idx + '">' + layer.vol + '</span>%</span>' +
+        '<button id="pMuteBtn' + idx + '" class="ctrl mute" style="padding:4px 10px;font-size:0.75rem;">MUTE</button>' +
+      '</div>' +
+      '<div class="row">' +
+        '<input type="range" id="pFreq' + idx + '" min="15" max="140" value="' + layer.freq + '" style="flex:1.4;">' +
+        '<input type="range" id="pVol' + idx + '" min="0" max="100" value="' + layer.vol + '" style="flex:1;">' +
+      '</div>';
+    box.appendChild(wrap);
+
+    document.getElementById('pFreq' + idx).oninput = function() {
+      layer.freq = parseFloat(this.value);
+      document.getElementById('pFreqTxt' + idx).textContent = layer.freq;
+      if (purrNodes.at(idx) && ctx) {
+        purrNodes.at(idx).osc.frequency.setTargetAtTime(layer.freq, ctx.currentTime, 0.02);
+      }
+    };
+
+    document.getElementById('pVol' + idx).oninput = function() {
+      layer.vol = parseFloat(this.value);
+      document.getElementById('pVolTxt' + idx).textContent = layer.vol;
+      updateContinuousStates();
+    };
+
+    document.getElementById('pMuteBtn' + idx).onclick = function() {
+      layer.muted = !layer.muted;
+      this.classList.toggle('muted', layer.muted);
+      updateContinuousStates();
+    };
+  });
+}let micStream = null, micAnalyser = null, micData = null;
+let syncSeatBoost = null, syncPedalBoost = null;
+let micSyncOn = false, pcSyncOn = false;
+let micKickOn = false, micPedalOn = false, micGongOn = false;
+let lastMicHit = 0, prevBassEnergy = 0;
+
+async function populateInputDevices() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+  const devices = await navigator.mediaDevices.enumerateDevices();
+  const sel = document.getElementById('micInputSelect');
+  if (!sel) return;
+  const prev = sel.value;
+  sel.innerHTML = '<option value="">-- Default Mic / Input Device --</option>';
+  devices.filter(d => d.kind === 'audioinput').forEach((d, idx) => {
+    const opt = document.createElement('option');
+    opt.value = d.deviceId;
+    opt.textContent = d.label || ('Audio Input ' + (idx + 1));
+    sel.appendChild(opt);
+  });
+  if (prev) sel.value = prev;
+}
+
+function updateSyncGains() {
+  if (!ctx) return;
+  const sSub = parseFloat(document.getElementById('syncSeatGain').value) / 100;
+  const pSub = parseFloat(document.getElementById('syncPedalGain').value) / 100;
+  if (syncSeatBoost) syncSeatBoost.gain.setTargetAtTime(2.6 * sSub, ctx.currentTime, 0.03);
+  if (syncPedalBoost) syncPedalBoost.gain.setTargetAtTime(2.6 * pSub, ctx.currentTime, 0.03);
+}
+
+function connectSyncStream(stream, isPcMode) {
+  const src = ctx.createMediaStreamSource(stream);
+  const cutoff = isPcMode ? 105 : 240;
+
+  const lp1 = ctx.createBiquadFilter();
+  lp1.type = 'lowpass';
+  lp1.frequency.value = cutoff;
+  lp1.Q.value = 0.707;
+
+  const lp2 = ctx.createBiquadFilter();
+  lp2.type = 'lowpass';
+  lp2.frequency.value = cutoff;
+  lp2.Q.value = 0.707;
+
+  const lp3 = ctx.createBiquadFilter();
+  lp3.type = 'lowpass';
+  lp3.frequency.value = cutoff;
+  lp3.Q.value = 0.707;
+
+  const subPunch = ctx.createBiquadFilter();
+  subPunch.type = 'peaking';
+  subPunch.frequency.value = 55;
+  subPunch.Q.value = 1.1;
+  subPunch.gain.value = 6;
+
+  syncSeatBoost = ctx.createGain();
+  syncPedalBoost = ctx.createGain();
+  updateSyncGains();
+
+  src.connect(lp1);
+  lp1.connect(lp2);
+  lp2.connect(lp3);
+  lp3.connect(subPunch);
+  subPunch.connect(syncSeatBoost);
+  subPunch.connect(syncPedalBoost);
+  syncSeatBoost.connect(seatGain);
+  syncPedalBoost.connect(pedalGain);
+
+  micAnalyser = ctx.createAnalyser();
+  micAnalyser.fftSize = 256;
+  micAnalyser.smoothingTimeConstant = 0.25;
+  micData = new Uint8Array(micAnalyser.frequencyBinCount);
+  subPunch.connect(micAnalyser);
+}
+
+function stopAllSync() {
+  micSyncOn = false;
+  pcSyncOn = false;
+  const mBtn = document.getElementById('micSyncBtn');
+  const pBtn = document.getElementById('pcSyncBtn');
+  if (mBtn) { mBtn.textContent = 'MIC SYNC: OFF'; mBtn.classList.remove('active'); }
+  if (pBtn) { pBtn.textContent = 'PC AUDIO SYNC: OFF'; pBtn.classList.remove('active'); }
+  if (syncSeatBoost && ctx) {
+    syncSeatBoost.gain.setTargetAtTime(0, ctx.currentTime, 0.04);
+    syncSeatBoost.disconnect();
+    syncSeatBoost = null;
+  }
+  if (syncPedalBoost && ctx) {
+    syncPedalBoost.gain.setTargetAtTime(0, ctx.currentTime, 0.04);
+    syncPedalBoost.disconnect();
+    syncPedalBoost = null;
+  }
+  if (micStream) {
+    micStream.getTracks().forEach(t => t.stop());
+    micStream = null;
+  }
+}
+
+async function toggleMicSync() {
+  await ensureAudioOn();
+  if (!micSyncOn) {
+    stopAllSync();
+    try {
+      const chosenId = document.getElementById('micInputSelect').value;
+      const audioConstraints = {
+        echoCancellation: false,
+        noiseSuppression: false,
+        autoGainControl: false
+      };
+      if (chosenId) {
+        audioConstraints.deviceId = { exact: chosenId };
+      }
+      micStream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints });
+      await populateInputDevices();
+      connectSyncStream(micStream, false);
+      micSyncOn = true;
+      const btn = document.getElementById('micSyncBtn');
+      btn.textContent = 'MIC SYNC: ON';
+      btn.classList.add('active');
+      requestAnimationFrame(processMicHaptics);
+    } catch (err) {
+      alert('Could not open that audio input. Click SCAN INPUTS or try PC AUDIO SYNC.');
+    }
+  } else {
+    stopAllSync();
+  }
+}
+
+async function togglePcSync() {
+  await ensureAudioOn();
+  if (!pcSyncOn) {
+    stopAllSync();
+    try {
+      micStream = await navigator.mediaDevices.getDisplayMedia({
+        video: true,
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+      });
+      micStream.getVideoTracks().forEach(t => t.stop());
+      if (micStream.getAudioTracks().length === 0) {
+        stopAllSync();
+        alert('Check "Also share tab audio" or "Also share system audio" in the popup.');
+        return;
+      }
+      connectSyncStream(micStream, true);
+      pcSyncOn = true;
+      const btn = document.getElementById('pcSyncBtn');
+      btn.textContent = 'PC AUDIO SYNC: ON';
+      btn.classList.add('active');
+      requestAnimationFrame(processMicHaptics);
+    } catch (err) {
+      stopAllSync();
+    }
+  } else {
+    stopAllSync();
+  }
+}
+
+function processMicHaptics() {
+  if ((!micSyncOn && !pcSyncOn) || !micAnalyser || !ctx) return;
+  micAnalyser.getByteFrequencyData(micData);
+
+  const punchBass = (micData.at(0) + micData.at(1)) / 2;
+  const sens = parseFloat(document.getElementById('micSens').value) / 65;
+  const level = Math.min(100, Math.round((punchBass / 255) * 100 * sens));
+
+  document.getElementById('micMeterBar').style.width = level + '%';
+  document.getElementById('micLevelTxt').textContent = level + '%';
+
+  const now = ctx.currentTime;
+  const thresh = parseFloat(document.getElementById('micThresh').value);
+  const spike = level - prevBassEnergy;
+
+  if (isRunning && (micKickOn || micPedalOn || micGongOn) && level >= thresh && spike > 9 && (now - lastMicHit > 0.24)) {
+    lastMicHit = now;
+    if (micKickOn) triggerKick();
+    if (micPedalOn) triggerPedal();
+    if (micGongOn && level >= Math.min(92, thresh + 18)) {
+      triggerGong(1, Math.floor(Math.random() * 8));
+    }
+  }
+  prevBassEnergy = level;
+  requestAnimationFrame(processMicHaptics);
+}function tickSeq() {
+  if (!state.seqPlaying) return;
+  const s = state.currentStep;
+  document.querySelectorAll('.step.now').forEach(el => el.classList.remove('now'));
+  document.querySelectorAll('.step[data-step="' + s + '"]').forEach(el => el.classList.add('now'));
+
+  if (state.patterns.kick.at(s)) triggerKick();
+  if (state.patterns.pedal.at(s)) triggerPedal();
+  if (state.patterns.gong1.at(s)) triggerGong(1, s);
+  if (state.patterns.gong2.at(s)) triggerGong(2, s);
+
+  state.currentStep = (state.currentStep + 1) % state.steps;
+  if (state.currentStep === 0) state.loopCount++;
+  const stepMs = (60 / state.bpm / 4) * 1000;
+  state.seqTimer = setTimeout(tickSeq, stepMs);
+}
+
+setInterval(() => {
+  if (!ctx || !isRunning || !state.engOn) return;
+  const now = ctx.currentTime;
+  let rpm = state.launching ? 4200 + (Math.random() * 450) : state.rpm;
+  if (rpm > 7600) rpm = 7400 + (Math.random() * 250);
+  const chopWave = Math.sin(now * (rpm / 60) * 6.28) * state.chop * 8;
+  const hz = (rpm / 60) * (state.engType === 'rotary' ? 1.5 : 2) + chopWave;
+  engOsc1.frequency.setTargetAtTime(Math.max(18, hz), now, 0.03);
+  engOsc2.frequency.setTargetAtTime(Math.max(12, hz * 0.5), now, 0.03);
+}, 45);
+
+function updateContinuousStates() {
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  engGain.gain.setTargetAtTime((isRunning && state.engOn) ? 0.38 : 0, now, 0.05);
+  customGain.gain.setTargetAtTime((isRunning && state.customOn) ? 0.45 : 0, now, 0.05);
+
+  const depth = parseFloat(document.getElementById('breathDepth').value) / 100;
+  const pedalMix = parseFloat(document.getElementById('purrPedalMix').value) / 100;
+  breathGain.gain.setTargetAtTime((isRunning && state.purrOn && state.breathOn) ? (0.14 * depth) : 0, now, 0.1);
+
+  purrNodes.forEach((n, idx) => {
+    const layer = purrDefaults.at(idx);
+    const active = isRunning && state.purrOn && !layer.muted;
+    const baseGain = active ? (0.24 * (layer.vol / 100)) : 0;
+    n.sG.gain.setTargetAtTime(baseGain, now, 0.08);
+    n.pG.gain.setTargetAtTime(baseGain * pedalMix, now, 0.08);
+  });
+}
+
+const STORAGE_KEY = 'steezy_saved_beats_v1';
+
+function getSavedMap() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+function refreshSavedDropdown() {
+  const sel = document.getElementById('savedBeatsSelect');
+  if (!sel) return;
+  const map = getSavedMap();
+  sel.innerHTML = '<option value="">-- Saved Beats --</option>';
+  Object.keys(map).forEach(name => {
+    const opt = document.createElement('option');
+    opt.value = name;
+    opt.textContent = name;
+    sel.appendChild(opt);
+  });
+}
+
+function captureCurrentBeat() {
+  return {
+    steps: state.steps, gongEvolving: state.gongEvolving, bpm: state.bpm,
+    kick: state.patterns.kick.join(''), pedal: state.patterns.pedal.join(''),
+    gong1: state.patterns.gong1.join(''), gong2: state.patterns.gong2.join(''),
+    kickFreq: document.getElementById('kickFreq').value,
+    pedalFreq: document.getElementById('pedalFreq').value,
+    gong1Freq: document.getElementById('gong1Freq').value,
+    gong2Freq: document.getElementById('gong2Freq').value,
+    kickVol: document.getElementById('kickVol').value,
+    pedalVolTrack: document.getElementById('pedalVolTrack').value,
+    gong1Vol: document.getElementById('gong1Vol').value,
+    gong2Vol: document.getElementById('gong2Vol').value,
+    gongDecay: document.getElementById('gongDecay').value,
+    gongShimmer: document.getElementById('gongShimmer').value,
+    gongBloom: document.getElementById('gongBloom').value,
+    gongSpread: document.getElementById('gongSpread').value
+  };
+}
+
+function applyBeatData(d) {
+  if (!d) return;
+  state.steps = d.steps || 16;
+  document.getElementById('stepCountBtn').textContent = state.steps + ' STEPS';
+  state.gongEvolving = !!d.gongEvolving;
+  const gBtn = document.getElementById('gongModeBtn');
+  gBtn.textContent = state.gongEvolving ? 'GONG: EVOLVING' : 'GONG: FIXED';
+  gBtn.classList.toggle('active', state.gongEvolving);
+  state.bpm = d.bpm || 105;
+  document.getElementById('bpmSlider').value = state.bpm;
+  document.getElementById('bpmVal').textContent = state.bpm;
+  if (d.kick) state.patterns.kick = parsePat(d.kick);
+  if (d.pedal) state.patterns.pedal = parsePat(d.pedal);
+  if (d.gong1) state.patterns.gong1 = parsePat(d.gong1);
+  if (d.gong2) state.patterns.gong2 = parsePat(d.gong2);
+  new Array('kickFreq', 'pedalFreq', 'gong1Freq', 'gong2Freq', 'kickVol', 'pedalVolTrack', 'gong1Vol', 'gong2Vol', 'gongShimmer').forEach(id => {
+    if (d[id] !== undefined) {
+      document.getElementById(id).value = d[id];
+      document.getElementById(id + 'Val').textContent = d[id];
+    }
+  });
+  if (d.gongDecay) {
+    document.getElementById('gongDecay').value = d.gongDecay;
+    document.getElementById('gongDecayVal').textContent = (d.gongDecay / 10).toFixed(1);
+  }
+  if (d.gongBloom !== undefined) {
+    document.getElementById('gongBloom').value = d.gongBloom;
+    const bv = parseInt(d.gongBloom);
+    document.getElementById('gongBloomVal').textContent = (bv >= 0 ? '+' : '') + bv;
+  }
+  if (d.gongSpread !== undefined) {
+    document.getElementById('gongSpread').value = d.gongSpread;
+    const sv = parseInt(d.gongSpread);
+    document.getElementById('gongSpreadVal').textContent = sv < 25 ? 'CENTER' : (sv < 70 ? 'BALANCED' : 'WIDE');
+  }
+  renderGrids();
+}document.getElementById('powerBtn').onclick = async function() {
+  if (!isRunning) {
+    await ensureAudioOn();
+  } else {
+    isRunning = false;
+    this.textContent = 'START AUDIO';
+    this.classList.remove('active');
+    updateContinuousStates();
+  }
+};
+
+document.querySelectorAll('.tab').forEach(t => {
+  t.onclick = () => {
+    document.querySelectorAll('.tab, .panel').forEach(el => el.classList.remove('active'));
+    t.classList.add('active');
+    document.getElementById(t.dataset.tab).classList.add('active');
+  };
+});
+
+document.getElementById('muteMasterBtn').onclick = function() { muteMaster = !muteMaster; this.classList.toggle('muted', muteMaster); updateRouting(); };
+document.getElementById('muteSeatBtn').onclick = function() { muteSeat = !muteSeat; this.classList.toggle('muted', muteSeat); updateRouting(); };
+document.getElementById('mutePedalBtn').onclick = function() { mutePedal = !mutePedal; this.classList.toggle('muted', mutePedal); updateRouting(); };
+document.getElementById('swapBtn').onclick = function() {
+  swapped = !swapped;
+  this.textContent = swapped ? 'CHANNELS: L = PEDALS | R = SEAT' : 'CHANNELS: L = SEAT | R = PEDALS';
+  updateRouting();
+};
+
+document.getElementById('outDeviceBtn').onclick = async function() {
+  await ensureAudioOn();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.selectAudioOutput) {
+    alert('Use Windows Sound Settings > App volume and device preferences to route this browser to your shakers.');
+    return;
+  }
+  try {
+    const device = await navigator.mediaDevices.selectAudioOutput();
+    if (ctx.setSinkId) {
+      await ctx.setSinkId(device.deviceId);
+      this.textContent = 'OUT: ' + (device.label || 'SHAKERS').slice(0, 18).toUpperCase();
+      this.classList.add('active');
+    }
+  } catch (err) {}
+};
+
+new Array('seatVol', 'pedalVol').forEach(id => {
+  document.getElementById(id).oninput = function() {
+    document.getElementById(id + 'Val').textContent = this.value + '%';
+    updateRouting();
+  };
+});
+
+document.getElementById('seqPlayBtn').onclick = async function() {
+  await ensureAudioOn();
+  state.seqPlaying = !state.seqPlaying;
+  this.textContent = state.seqPlaying ? 'STOP LOOP' : 'PLAY LOOP';
+  this.classList.toggle('active', state.seqPlaying);
+  clearTimeout(state.seqTimer);
+  if (state.seqPlaying) { state.currentStep = 0; tickSeq(); }
+};
+
+document.getElementById('stepCountBtn').onclick = function() {
+  state.steps = state.steps === 16 ? 8 : 16;
+  this.textContent = state.steps + ' STEPS';
+  state.currentStep = 0;
+  renderGrids();
+};
+
+document.getElementById('gongModeBtn').onclick = function() {
+  state.gongEvolving = !state.gongEvolving;
+  this.textContent = state.gongEvolving ? 'GONG: EVOLVING' : 'GONG: FIXED';
+  this.classList.toggle('active', state.gongEvolving);
+};
+
+document.getElementById('bpmSlider').oninput = function() {
+  state.bpm = parseInt(this.value);
+  document.getElementById('bpmVal').textContent = state.bpm;
+};
+
+new Array('kickFreq', 'pedalFreq', 'gong1Freq', 'gong2Freq', 'kickVol', 'pedalVolTrack', 'gong1Vol', 'gong2Vol', 'gongShimmer', 'micSens', 'micThresh').forEach(id => {
+  document.getElementById(id).oninput = function() {
+    document.getElementById(id + 'Val').textContent = this.value;
+  };
+});
+
+new Array('syncSeatGain', 'syncPedalGain').forEach(id => {
+  document.getElementById(id).oninput = function() {
+    document.getElementById(id + 'Val').textContent = this.value;
+    updateSyncGains();
+  };
+});
+
+async function handleGongTune(which, val) {
+  await ensureAudioOn();
+  const now = ctx.currentTime;
+  const active = which === 1 ? activeGong1 : activeGong2;
+  if (active && now < active.end) {
+    active.list.forEach(item => {
+      item.osc.frequency.setTargetAtTime(val * item.ratio, now, 0.02);
+    });
+  } else if (!state.seqPlaying && (now - lastGongPreview > 0.35)) {
+    lastGongPreview = now;
+    triggerGong(which, 0);
+  }
+}
+
+document.getElementById('gong1Freq').addEventListener('input', function() {
+  handleGongTune(1, parseFloat(this.value));
+});
+
+document.getElementById('gong2Freq').addEventListener('input', function() {
+  handleGongTune(2, parseFloat(this.value));
+});
+
+document.getElementById('strikeGong1Btn').onclick = async function() {
+  await ensureAudioOn();
+  triggerGong(1, 0);
+};
+
+document.getElementById('strikeGong2Btn').onclick = async function() {
+  await ensureAudioOn();
+  triggerGong(2, 0);
+};
+
+document.getElementById('gongDecay').oninput = function() {
+  document.getElementById('gongDecayVal').textContent = (this.value / 10).toFixed(1);
+};
+
+document.getElementById('gongBloom').oninput = function() {
+  const v = parseInt(this.value);
+  document.getElementById('gongBloomVal').textContent = (v >= 0 ? '+' : '') + v;
+};
+
+document.getElementById('gongSpread').oninput = function() {
+  const v = parseInt(this.value);
+  document.getElementById('gongSpreadVal').textContent = v < 25 ? 'CENTER' : (v < 70 ? 'BALANCED' : 'WIDE');
+};
+
+document.querySelectorAll('.seq-preset').forEach(btn => {
+  btn.onclick = () => {
+    const p = btn.dataset.preset;
+    if (p === 'clear') {
+      applyBeatData({ steps: state.steps, gongEvolving: state.gongEvolving, bpm: state.bpm, kick: '0000000000000000', pedal: '0000000000000000', gong1: '0000000000000000', gong2: '0000000000000000' });
+    } else if (p === 'shaolin') {
+      applyBeatData({ steps: 16, gongEvolving: true, bpm: 88, kick: '1001000010100010', pedal: '0000100000001000', gong1: '1000000000000000', gong2: '0000001000000010', kickFreq: 42, pedalFreq: 95, gong1Freq: 98, gong2Freq: 147, kickVol: 95, pedalVolTrack: 90, gong1Vol: 85, gong2Vol: 85, gongDecay: 150, gongShimmer: 100, gongBloom: 6, gongSpread: 85 });
+    } else if (p === 'deep31') {
+      applyBeatData({ steps: 8, gongEvolving: true, bpm: 40, kick: '1010001100000000', pedal: '1000100000000000', gong1: '1000000000000000', gong2: '1100000000000000', kickFreq: 31, pedalFreq: 100, gong1Freq: 96, gong2Freq: 110, kickVol: 100, pedalVolTrack: 100, gong1Vol: 85, gong2Vol: 85, gongDecay: 150, gongShimmer: 100, gongBloom: 6, gongSpread: 85 });
+    } else if (p === 'accident') {
+      applyBeatData({ steps: 8, gongEvolving: true, bpm: 40, kick: '1010001100000000', pedal: '1000000000000000', gong1: '1000000000000000', gong2: '1100000000000000', kickFreq: 56, pedalFreq: 88, gong1Freq: 122, gong2Freq: 146, kickVol: 95, pedalVolTrack: 85, gong1Vol: 85, gong2Vol: 85, gongDecay: 80, gongShimmer: 60, gongBloom: 4, gongSpread: 75 });
+    } else if (p === 'groove') {
+      applyBeatData({ steps: 16, gongEvolving: false, bpm: 105, kick: '1000100010001000', pedal: '0000100000001000', gong1: '1000001000001000', gong2: '0000100000001010', kickFreq: 38, pedalFreq: 85, gong1Freq: 110, gong2Freq: 165, kickVol: 95, pedalVolTrack: 85, gong1Vol: 80, gong2Vol: 80, gongDecay: 45, gongShimmer: 55, gongBloom: 2, gongSpread: 60 });
+    } else if (p === 'heart') {
+      applyBeatData({ steps: 16, gongEvolving: false, bpm: 72, kick: '1010000010100000', pedal: '0010000000100000', gong1: '1000000010000000', gong2: '0000000000000000', kickFreq: 34, pedalFreq: 75, gong1Freq: 90, gong2Freq: 135, kickVol: 95, pedalVolTrack: 85, gong1Vol: 80, gong2Vol: 80, gongDecay: 55, gongShimmer: 45, gongBloom: 0, gongSpread: 50 });
+    }
+  };
+});document.getElementById('micSyncBtn').onclick = toggleMicSync;
+document.getElementById('pcSyncBtn').onclick = togglePcSync;
+
+document.getElementById('refreshInputsBtn').onclick = async function() {
+  try {
+    const temp = await navigator.mediaDevices.getUserMedia({ audio: true });
+    temp.getTracks().forEach(t => t.stop());
+    await populateInputDevices();
+  } catch (e) {
+    alert('Allow microphone permission in browser to list input device names.');
+  }
+};
+
+document.getElementById('micKickHitBtn').onclick = function() {
+  micKickOn = !micKickOn;
+  this.textContent = micKickOn ? 'EXTRA KICK: ON' : 'EXTRA KICK: OFF';
+  this.classList.toggle('active', micKickOn);
+};
+
+document.getElementById('micPedalHitBtn').onclick = function() {
+  micPedalOn = !micPedalOn;
+  this.textContent = micPedalOn ? 'EXTRA PEDAL: ON' : 'EXTRA PEDAL: OFF';
+  this.classList.toggle('active', micPedalOn);
+};
+
+document.getElementById('micGongHitBtn').onclick = function() {
+  micGongOn = !micGongOn;
+  this.textContent = micGongOn ? 'EXTRA GONG: ON' : 'EXTRA GONG: OFF';
+  this.classList.toggle('active', micGongOn);
+};
+
+document.getElementById('saveBeatBtn').onclick = function() {
+  const input = document.getElementById('beatNameInput');
+  const name = (input.value || '').trim() || ('Beat ' + new Date().toLocaleTimeString());
+  const map = getSavedMap();
+  map[name] = captureCurrentBeat();
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(map));
+  refreshSavedDropdown();
+  document.getElementById('savedBeatsSelect').value = name;
+  this.textContent = 'SAVED!';
+  setTimeout(() => { this.textContent = 'SAVE BEAT'; }, 1200);
+};
+
+document.getElementById('loadBeatBtn').onclick = function() {
+  const name = document.getElementById('savedBeatsSelect').value;
+  if (!name) return;
+  applyBeatData(getSavedMap()[name]);
+};
+
+document.getElementById('delBeatBtn').onclick = function() {
+  const name = document.getElementById('savedBeatsSelect').value;
+  if (!name) return;
+  const map = getSavedMap();
+  delete map[name];
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(map));
+  refreshSavedDropdown();
+};
+
+document.getElementById('copyCodeBtn').onclick = function() {
+  const code = btoa(JSON.stringify(captureCurrentBeat()));
+  navigator.clipboard.writeText(code);
+  this.textContent = 'COPIED CODE!';
+  setTimeout(() => { this.textContent = 'COPY BEAT CODE'; }, 1500);
+};
+
+document.getElementById('pasteCodeBtn').onclick = function() {
+  const code = prompt('Paste your Steezy Beat Code here:');
+  if (!code) return;
+  try {
+    applyBeatData(JSON.parse(atob(code.trim())));
+  } catch (e) {
+    alert('Invalid beat code.');
+  }
+};
+
+document.getElementById('engToggleBtn').onclick = async function() {
+  await ensureAudioOn();
+  state.engOn = !state.engOn;
+  this.textContent = state.engOn ? 'ENGINE: ON' : 'ENGINE: OFF';
+  this.classList.toggle('active', state.engOn);
+  updateContinuousStates();
+};
+
+document.getElementById('rpmSlider').oninput = function() {
+  state.rpm = parseInt(this.value);
+  document.getElementById('rpmVal').textContent = state.rpm;
+};
+
+document.getElementById('chopSlider').oninput = function() {
+  state.chop = this.value / 100;
+  document.getElementById('chopVal').textContent = this.value + '%';
+};
+
+document.querySelectorAll('.eng-preset').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('.eng-preset').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.engType = btn.dataset.eng;
+    const defaults = { sbc: 575, bbc: 650, fpc: 950, rotary: 1100 };
+    state.rpm = defaults[state.engType];
+    document.getElementById('rpmSlider').value = state.rpm;
+    document.getElementById('rpmVal').textContent = state.rpm;
+  };
+});
+
+const lBtn = document.getElementById('launchBtn');
+lBtn.onpointerdown = async () => { await ensureAudioOn(); state.launching = true; lBtn.classList.add('active'); };
+lBtn.onpointerup = lBtn.onpointerleave = () => { state.launching = false; lBtn.classList.remove('active'); };
+
+document.getElementById('purrToggleBtn').onclick = async function() {
+  await ensureAudioOn();
+  state.purrOn = !state.purrOn;
+  this.textContent = state.purrOn ? '5-LAYER PURR: ON' : '5-LAYER PURR: OFF';
+  this.classList.toggle('active', state.purrOn);
+  updateContinuousStates();
+};
+
+document.getElementById('breathToggleBtn').onclick = function() {
+  state.breathOn = !state.breathOn;
+  this.textContent = state.breathOn ? 'BREATHING WAVE: ON' : 'BREATHING WAVE: OFF';
+  this.classList.toggle('active', state.breathOn);
+  updateContinuousStates();
+};
+
+document.getElementById('breathRate').oninput = function() {
+  const hz = (parseInt(this.value) / 100).toFixed(2);
+  document.getElementById('breathRateVal').textContent = hz;
+  if (breathLfo && ctx) breathLfo.frequency.setTargetAtTime(parseFloat(hz), ctx.currentTime, 0.05);
+};
+
+document.getElementById('breathDepth').oninput = function() {
+  document.getElementById('breathDepthVal').textContent = this.value;
+  updateContinuousStates();
+};
+
+document.getElementById('purrPedalMix').oninput = function() {
+  document.getElementById('purrPedalMixVal').textContent = this.value;
+  updateContinuousStates();
+};
+
+document.getElementById('customFreq').oninput = function() {
+  document.getElementById('customFreqVal').textContent = this.value;
+  if (customOsc && ctx) customOsc.frequency.setTargetAtTime(parseFloat(this.value), ctx.currentTime, 0.02);
+};
+
+document.getElementById('customToneBtn').onclick = async function() {
+  await ensureAudioOn();
+  state.customOn = !state.customOn;
+  this.textContent = state.customOn ? 'CUSTOM TONE: ON' : 'CUSTOM TONE: OFF';
+  this.classList.toggle('active', state.customOn);
+  updateContinuousStates();
+};
+
+populateInputDevices();
+buildPurrUI();
+refreshSavedDropdown();
+renderGrids();
+</script>
+</body>
+</html>
