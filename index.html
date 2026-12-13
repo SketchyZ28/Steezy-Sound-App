@@ -18,6 +18,7 @@
   }
   * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
   body {
+    forced-color-adjust: none;
     margin: 0 auto; max-width: 900px; padding: 12px; background: var(--bg); color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   }
@@ -55,8 +56,8 @@
   }
   button.ctrl.active { background: var(--accent); color: #000; border-color: var(--accent); }
   button.mute.muted { background: #b71c1c; color: #fff; border-color: #ff5252; }
-  .seq-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
-  .step-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin-bottom: 12px; }
+  .seq-header { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; }
+  .step-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin-bottom: 10px; }
   .step {
     height: 38px; background: #222731; border: 1px solid var(--border);
     border-radius: 6px; display: flex; align-items: center; justify-content: center;
@@ -112,7 +113,7 @@
       </div>
       <div class="row" style="margin-top:8px;">
         <label style="flex:1;">TEMPO: <span id="bpmVal">105</span> BPM</label>
-        <input type="range" id="bpmSlider" min="40" max="180" value="105" style="flex:2;">
+        <input type="range" id="bpmSlider" min="10" max="180" value="105" style="flex:2;">
       </div>
       <div class="btn-grid-3" style="margin-top:8px;">
         <button class="ctrl seq-preset" data-preset="shaolin" style="border-color:var(--gong);color:var(--gong);">SHAOLIN GONG</button>
@@ -141,49 +142,19 @@
         <button id="pasteCodeBtn" class="ctrl" style="flex:1;">PASTE BEAT CODE</button>
       </div>
     </div>    <div class="card">
-      <div class="seq-header">
-        <span class="badge-seat" style="font-weight:700;font-size:0.82rem;">SUB KICK (SEAT)</span>
-        <span style="font-size:0.78rem;color:var(--muted);"><span id="kickFreqVal">38</span> Hz | VOL <span id="kickVolVal">95</span>%</span>
+      <div class="row" style="margin-bottom:10px;">
+        <select id="newTrackType" style="flex:1.6;padding:9px;border-radius:8px;border:1px solid var(--border);background:#222731;color:var(--text);font-size:0.82rem;font-weight:600;">
+          <option value="kick">+ Sub Kick (Default: Seat)</option>
+          <option value="pedal">+ Pedal Punch (Default: Pedals)</option>
+          <option value="gong">+ Blooming Gong (Default: Both)</option>
+        </select>
+        <button id="addTrackBtn" class="ctrl active" style="flex:1;">+ ADD TRACK</button>
       </div>
-      <div class="row">
-        <input type="range" id="kickFreq" min="22" max="65" value="38" style="flex:1.4;">
-        <input type="range" id="kickVol" min="0" max="100" value="95" style="flex:1;">
-      </div>
-      <div id="grid-kick" class="step-grid"></div>
 
-      <div class="seq-header">
-        <span class="badge-pedal" style="font-weight:700;font-size:0.82rem;">PEDAL PUNCH (PEDALS)</span>
-        <span style="font-size:0.78rem;color:var(--muted);"><span id="pedalFreqVal">85</span> Hz | VOL <span id="pedalVolTrackVal">85</span>%</span>
-      </div>
-      <div class="row">
-        <input type="range" id="pedalFreq" min="45" max="140" value="85" style="flex:1.4;">
-        <input type="range" id="pedalVolTrack" min="0" max="100" value="85" style="flex:1;">
-      </div>
-      <div id="grid-pedal" class="step-grid"></div>
-
-      <div class="seq-header">
-        <span class="badge-gong" style="font-weight:700;font-size:0.82rem;">GONG 1 (STEREO)</span>
-        <span style="font-size:0.78rem;color:var(--muted);"><span id="gong1FreqVal">110</span> Hz | VOL <span id="gong1VolVal">80</span>%</span>
-      </div>
-      <div class="row">
-        <input type="range" id="gong1Freq" min="45" max="320" value="110" style="flex:1.4;">
-        <input type="range" id="gong1Vol" min="0" max="100" value="80" style="flex:1;">
-      </div>
-      <div id="grid-gong1" class="step-grid"></div>
-
-      <div class="seq-header">
-        <span class="badge-gong" style="font-weight:700;font-size:0.82rem;">GONG 2 (STEREO)</span>
-        <span style="font-size:0.78rem;color:var(--muted);"><span id="gong2FreqVal">165</span> Hz | VOL <span id="gong2VolVal">80</span>%</span>
-      </div>
-      <div class="row">
-        <input type="range" id="gong2Freq" min="55" max="440" value="165" style="flex:1.4;">
-        <input type="range" id="gong2Vol" min="0" max="100" value="80" style="flex:1;">
-      </div>
-      <div id="grid-gong2" class="step-grid"></div>
+      <div id="trackListBox"></div>
 
       <div class="row" style="margin-top:8px;">
-        <button id="strikeGong1Btn" class="ctrl" style="flex:1;border-color:var(--gong);color:var(--gong);">STRIKE GONG 1</button>
-        <button id="strikeGong2Btn" class="ctrl" style="flex:1;border-color:var(--gong);color:var(--gong);">STRIKE GONG 2</button>
+        <button id="strikeAllGongsBtn" class="ctrl" style="width:100%;border-color:var(--gong);color:var(--gong);">STRIKE ALL GONGS NOW</button>
       </div>
       <div class="row" style="margin-top:8px;">
         <label style="flex:1;">GONG RING: <span id="gongDecayVal">6.5</span>s</label>
@@ -198,7 +169,7 @@
         <input type="range" id="gongBloom" min="-20" max="20" value="4" style="flex:2;">
       </div>
       <div class="row">
-        <label style="flex:1;">STEREO SPREAD: <span id="gongSpreadVal">WIDE</span></label>
+        <label style="flex:1;">GONG STEREO SPREAD: <span id="gongSpreadVal">WIDE</span></label>
         <input type="range" id="gongSpread" min="0" max="100" value="75" style="flex:2;">
       </div>
     </div>
@@ -215,7 +186,7 @@
         <button id="refreshInputsBtn" class="ctrl" style="flex:0.45;">SCAN INPUTS</button>
       </div>
       <p style="font-size:0.78rem;color:var(--muted);margin:8px 0;">
-        Pure zero-latency sub-bass crossover (&lt;105 Hz on PC, &lt;240 Hz on Mic) + 55 Hz punch boost. Extra synth hits stay OFF unless toggled below.
+        Sweep LOW CUT up to block camera hum/rumble, and sweep HIGH CUT up (180-320 Hz) to catch small TV/monitor speakers.
       </p>
       <div style="background:#11141a;border:1px solid var(--border);border-radius:8px;padding:6px;margin-bottom:10px;">
         <div style="font-size:0.72rem;color:var(--muted);margin-bottom:4px;display:flex;justify-content:space-between;">
@@ -225,6 +196,68 @@
         <div style="width:100%;height:12px;background:#222731;border-radius:6px;overflow:hidden;">
           <div id="micMeterBar" style="width:0%;height:100%;background:linear-gradient(90deg, var(--pedal), var(--gong), var(--seat));transition:width 0.05s;"></div>
         </div>
+      </div>
+      <div class="row">
+        <label style="flex:1;color:var(--accent);">LISTEN LOW CUT: <span id="syncLowCutVal">40</span> Hz</label>
+        <input type="range" id="syncLowCut" min="20" max="150" value="40" style="flex:2;">
+      </div>
+      <div class="row">
+        <label style="flex:1;color:var(--gong);">LISTEN HIGH CUT: <span id="syncHighCutVal">140</span> Hz</label>
+        <input type="range" id="syncHighCut" min="80" max="500" value="140" style="flex:2;">
+      </div>
+      <div class="row">
+        <label style="flex:1;color:var(--seat);">SEAT SUB GAIN: <span id="syncSeatGainVal">100</span>%</label>
+        <input type="range" id="syncSeatGain" min="0" max="150" value="100" style="flex:2;">
+      </div>
+      <div class="row">
+        <label style="flex:1;color:var(--pedal);">PEDAL SUB GAIN: <span id="syncPedalGainVal">80</span>%</label>
+        <input type="range" id="syncPedalGain" min="0" max="150" value="80" style="flex:2;">
+      </div>
+      <div class="row">
+        <label style="flex:1;">EXTRA HIT SENS: <span id="micSensVal">65</span>%</label>
+        <input type="range" id="micSens" min="10" max="150" value="65" style="flex:2;">
+      </div>
+      <div class="row">
+        <label style="flex:1;">EXTRA HIT THRESH: <span id="micThreshVal">55</span>%</label>
+        <input type="range" id="micThresh" min="10" max="90" value="55" style="flex:2;">
+      </div>
+      <div class="row" style="margin-top:8px;">
+        <button id="micKickHitBtn" class="ctrl" style="flex:1;">EXTRA KICK: OFF</button>
+        <button id="micPedalHitBtn" class="ctrl" style="flex:1;">EXTRA PEDAL: OFF</button>
+        <button id="micGongHitBtn" class="ctrl" style="flex:1;">EXTRA GONG: OFF</button>
+      </div>
+    </div>
+  </div>  <div id="syncPanel" class="panel">
+    <div class="card">
+      <div class="row">
+        <button id="micSyncBtn" class="ctrl" style="flex:1;border-color:var(--accent);color:var(--accent);">MIC SYNC: OFF</button>
+        <button id="pcSyncBtn" class="ctrl" style="flex:1;border-color:var(--gong);color:var(--gong);">PC AUDIO SYNC: OFF</button>
+      </div>
+      <div class="row" style="margin-top:6px;">
+        <select id="micInputSelect" style="flex:1;padding:9px;border-radius:8px;border:1px solid var(--border);background:#222731;color:var(--text);font-size:0.82rem;">
+          <option value="">-- Default Mic / Input Device --</option>
+        </select>
+        <button id="refreshInputsBtn" class="ctrl" style="flex:0.45;">SCAN INPUTS</button>
+      </div>
+      <p style="font-size:0.78rem;color:var(--muted);margin:8px 0;">
+        Sweep LOW CUT up to block camera hum/rumble, and sweep HIGH CUT up (180-320 Hz) to catch small TV/monitor speakers.
+      </p>
+      <div style="background:#11141a;border:1px solid var(--border);border-radius:8px;padding:6px;margin-bottom:10px;">
+        <div style="font-size:0.72rem;color:var(--muted);margin-bottom:4px;display:flex;justify-content:space-between;">
+          <span>LIVE BASS ENERGY</span>
+          <span id="micLevelTxt">0%</span>
+        </div>
+        <div style="width:100%;height:12px;background:#222731;border-radius:6px;overflow:hidden;">
+          <div id="micMeterBar" style="width:0%;height:100%;background:linear-gradient(90deg, var(--pedal), var(--gong), var(--seat));transition:width 0.05s;"></div>
+        </div>
+      </div>
+      <div class="row">
+        <label style="flex:1;color:var(--accent);">LISTEN LOW CUT: <span id="syncLowCutVal">40</span> Hz</label>
+        <input type="range" id="syncLowCut" min="20" max="150" value="40" style="flex:2;">
+      </div>
+      <div class="row">
+        <label style="flex:1;color:var(--gong);">LISTEN HIGH CUT: <span id="syncHighCutVal">140</span> Hz</label>
+        <input type="range" id="syncHighCut" min="80" max="500" value="140" style="flex:2;">
       </div>
       <div class="row">
         <label style="flex:1;color:var(--seat);">SEAT SUB GAIN: <span id="syncSeatGainVal">100</span>%</label>
@@ -308,18 +341,31 @@ let seatGain, pedalGain, merger;
 let muteMaster = false, muteSeat = false, mutePedal = false, swapped = false;
 
 function parsePat(str) {
-  return str.split('').map(Number);
+  const arr = str.split('').map(Number);
+  while (arr.length < 16) arr.push(0);
+  return arr;
+}
+
+function makeTrack(type, out, freq, vol, patStr) {
+  return {
+    type: type,
+    out: out,
+    freq: freq,
+    vol: vol,
+    pattern: parsePat(patStr || '0000000000000000'),
+    activeGong: null
+  };
 }
 
 const state = {
   steps: 16, gongEvolving: false, bpm: 105,
   seqPlaying: false, currentStep: 0, loopCount: 0, seqTimer: null,
-  patterns: {
-    kick: parsePat('1000100010001000'),
-    pedal: parsePat('0000100000001000'),
-    gong1: parsePat('1000001000001000'),
-    gong2: parsePat('0000100000001010')
-  },
+  tracks: new Array(
+    makeTrack('kick', 'seat', 38, 95, '1000100010001000'),
+    makeTrack('pedal', 'pedal', 85, 85, '0000100000001000'),
+    makeTrack('gong', 'both', 110, 80, '1000001000001000'),
+    makeTrack('gong', 'both', 165, 80, '0000100000001010')
+  ),
   engOn: false, engType: 'sbc', rpm: 575, chop: 0.65, launching: false,
   purrOn: false, breathOn: true, customOn: false
 };
@@ -335,7 +381,7 @@ const purrDefaults = new Array(
 let engOsc1, engOsc2, engGain, engFilter;
 let purrNodes = new Array();
 let breathLfo, breathGain, customOsc, customGain;
-let activeGong1 = null, activeGong2 = null, lastGongPreview = 0;
+let lastGongPreview = 0;
 const gongScales = new Array(1, 1.125, 1.25, 1.5, 1.667, 2);
 
 async function ensureAudioOn() {
@@ -424,50 +470,61 @@ function setupContinuousNodes() {
   customGain.connect(seatGain);
   customGain.connect(pedalGain);
   customOsc.start();
-}function triggerKick() {
-  if (!ctx || !isRunning) return;
-  const vol = parseFloat(document.getElementById('kickVol').value) / 100;
-  if (vol <= 0.01) return;
+}function routeTrackNode(node, outTarget, spreadFactor) {
+  if (outTarget === 'seat') {
+    node.connect(seatGain);
+  } else if (outTarget === 'pedal') {
+    node.connect(pedalGain);
+  } else {
+    const sG = ctx.createGain();
+    const pG = ctx.createGain();
+    sG.gain.value = spreadFactor ? spreadFactor.seat : 1;
+    pG.gain.value = spreadFactor ? spreadFactor.pedal : 1;
+    node.connect(sG);
+    node.connect(pG);
+    sG.connect(seatGain);
+    pG.connect(pedalGain);
+  }
+}
+
+function triggerKickSound(freq, vol, outTarget) {
+  if (!ctx || !isRunning || vol <= 0.01) return;
   const now = ctx.currentTime;
-  const base = parseFloat(document.getElementById('kickFreq').value);
   const osc = ctx.createOscillator();
   const g = ctx.createGain();
   osc.type = 'sine';
-  osc.frequency.setValueAtTime(base * 2.4, now);
-  osc.frequency.exponentialRampToValueAtTime(base, now + 0.08);
+  osc.frequency.setValueAtTime(freq * 2.4, now);
+  osc.frequency.exponentialRampToValueAtTime(freq, now + 0.08);
   g.gain.setValueAtTime(vol, now);
   g.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
   osc.connect(g);
-  g.connect(seatGain);
+  routeTrackNode(g, outTarget || 'seat', null);
   osc.start(now);
   osc.stop(now + 0.36);
 }
 
-function triggerPedal() {
-  if (!ctx || !isRunning) return;
-  const vol = parseFloat(document.getElementById('pedalVolTrack').value) / 100;
-  if (vol <= 0.01) return;
+function triggerPedalSound(freq, vol, outTarget) {
+  if (!ctx || !isRunning || vol <= 0.01) return;
   const now = ctx.currentTime;
-  const base = parseFloat(document.getElementById('pedalFreq').value);
   const osc = ctx.createOscillator();
   const g = ctx.createGain();
   osc.type = 'triangle';
-  osc.frequency.setValueAtTime(base * 1.8, now);
-  osc.frequency.exponentialRampToValueAtTime(base, now + 0.05);
+  osc.frequency.setValueAtTime(freq * 1.8, now);
+  osc.frequency.exponentialRampToValueAtTime(freq, now + 0.05);
   g.gain.setValueAtTime(vol, now);
   g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
   osc.connect(g);
-  g.connect(pedalGain);
+  routeTrackNode(g, outTarget || 'pedal', null);
   osc.start(now);
   osc.stop(now + 0.24);
 }
 
-function triggerGong(which, stepIdx) {
+function triggerGongSound(track, tIdx, stepIdx) {
   if (!ctx || !isRunning) return;
-  const vol = parseFloat(document.getElementById(which === 1 ? 'gong1Vol' : 'gong2Vol').value) / 100;
+  const vol = track.vol / 100;
   if (vol <= 0.01) return;
   const now = ctx.currentTime;
-  let base = parseFloat(document.getElementById(which === 1 ? 'gong1Freq' : 'gong2Freq').value);
+  let base = track.freq;
   const decay = parseFloat(document.getElementById('gongDecay').value) / 10;
   const shimmer = parseFloat(document.getElementById('gongShimmer').value) / 100;
   const bloom = parseFloat(document.getElementById('gongBloom').value) / 100;
@@ -475,20 +532,21 @@ function triggerGong(which, stepIdx) {
   let mult = 1;
 
   if (state.gongEvolving) {
-    const idx = (stepIdx + state.loopCount + which) % gongScales.length;
+    const idx = (stepIdx + state.loopCount + tIdx) % gongScales.length;
     mult = gongScales.at(idx);
     base = base * mult;
   }
 
-  const panSeat = which === 1 ? (0.5 + 0.5 * spread) : (0.5 - 0.35 * spread);
-  const panPedal = which === 1 ? (0.5 - 0.35 * spread) : (0.5 + 0.5 * spread);
+  const isOdd = (tIdx % 2) === 0;
+  const spreadFactor = {
+    seat: Math.max(0.15, isOdd ? (0.5 + 0.5 * spread) : (0.5 - 0.35 * spread)),
+    pedal: Math.max(0.15, isOdd ? (0.5 - 0.35 * spread) : (0.5 + 0.5 * spread))
+  };
 
   const oscList = new Array();
   new Array(0.5, 1, 1.414, 2.02, 2.76).forEach((ratio, idx) => {
     const osc = ctx.createOscillator();
     const g = ctx.createGain();
-    const sG = ctx.createGain();
-    const pG = ctx.createGain();
     osc.type = idx <= 1 ? 'sine' : 'triangle';
 
     const startF = base * ratio;
@@ -505,50 +563,113 @@ function triggerGong(which, stepIdx) {
     g.gain.setTargetAtTime(amp * 0.65, now + 0.05, holdTime * 0.4);
     g.gain.exponentialRampToValueAtTime(0.0005, now + decay);
 
-    sG.gain.value = Math.max(0.15, panSeat);
-    pG.gain.value = Math.max(0.15, panPedal);
-
     osc.connect(g);
-    g.connect(sG);
-    g.connect(pG);
-    sG.connect(seatGain);
-    pG.connect(pedalGain);
-
+    routeTrackNode(g, track.out, spreadFactor);
     osc.start(now);
     osc.stop(now + decay + 0.1);
     oscList.push({ osc: osc, ratio: ratio * mult });
   });
 
-  const info = { list: oscList, end: now + decay };
-  if (which === 1) activeGong1 = info;
-  else activeGong2 = info;
+  track.activeGong = { list: oscList, end: now + decay };
+}
+
+function triggerTrackHit(track, tIdx, stepIdx) {
+  if (track.type === 'kick') triggerKickSound(track.freq, track.vol / 100, track.out);
+  else if (track.type === 'pedal') triggerPedalSound(track.freq, track.vol / 100, track.out);
+  else triggerGongSound(track, tIdx, stepIdx);
+}
+
+function triggerKick() {
+  const t = state.tracks.find(tr => tr.type === 'kick');
+  triggerKickSound(t ? t.freq : 38, t ? (t.vol / 100) : 0.95, t ? t.out : 'seat');
+}
+
+function triggerPedal() {
+  const t = state.tracks.find(tr => tr.type === 'pedal');
+  triggerPedalSound(t ? t.freq : 85, t ? (t.vol / 100) : 0.85, t ? t.out : 'pedal');
 }
 
 function renderGrids() {
-  new Array('kick', 'pedal', 'gong1', 'gong2').forEach(track => {
-    const el = document.getElementById('grid-' + track);
-    if (!el) return;
-    el.innerHTML = '';
-    const colorClass = track === 'kick' ? 'seat' : (track === 'pedal' ? 'pedal' : 'gong');
+  const box = document.getElementById('trackListBox');
+  if (!box) return;
+  box.innerHTML = '';
+
+  state.tracks.forEach((track, tIdx) => {
+    const colorClass = track.type === 'kick' ? 'seat' : (track.type === 'pedal' ? 'pedal' : 'gong');
+    const labelName = track.type === 'kick' ? 'SUB KICK' : (track.type === 'pedal' ? 'PEDAL PUNCH' : 'GONG');
+    const maxHz = track.type === 'kick' ? 80 : (track.type === 'pedal' ? 160 : 440);
+    const minHz = track.type === 'kick' ? 18 : 35;
+
+    const wrap = document.createElement('div');
+    wrap.style.marginBottom = '12px';
+    wrap.style.paddingBottom = '8px';
+    wrap.style.borderBottom = '1px solid var(--border)';
+
+    const outTxt = track.out === 'seat' ? 'OUT: SEAT' : (track.out === 'pedal' ? 'OUT: PEDALS' : 'OUT: BOTH');
+    wrap.innerHTML =
+      '<div class="seq-header">' +
+        '<span class="badge-' + colorClass + '" style="font-weight:700;font-size:0.82rem;">' + labelName + ' ' + (tIdx + 1) + ' (<span id="tFreqTxt' + tIdx + '">' + track.freq + '</span> Hz | <span id="tVolTxt' + tIdx + '">' + track.vol + '</span>%)</span>' +
+        '<div style="display:flex;gap:4px;">' +
+          '<button id="tOutBtn' + tIdx + '" class="ctrl" style="padding:4px 8px;font-size:0.72rem;border-color:var(--accent);color:var(--accent);">' + outTxt + '</button>' +
+          '<button id="tDelBtn' + tIdx + '" class="ctrl mute" style="padding:4px 8px;font-size:0.72rem;">DEL</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="row">' +
+        '<input type="range" id="tFreq' + tIdx + '" min="' + minHz + '" max="' + maxHz + '" value="' + track.freq + '" style="flex:1.4;">' +
+        '<input type="range" id="tVol' + tIdx + '" min="0" max="100" value="' + track.vol + '" style="flex:1;">' +
+      '</div>' +
+      '<div id="tGrid' + tIdx + '" class="step-grid"></div>';
+
+    box.appendChild(wrap);
+
+    document.getElementById('tOutBtn' + tIdx).onclick = function() {
+      track.out = track.out === 'seat' ? 'pedal' : (track.out === 'pedal' ? 'both' : 'seat');
+      this.textContent = track.out === 'seat' ? 'OUT: SEAT' : (track.out === 'pedal' ? 'OUT: PEDALS' : 'OUT: BOTH');
+    };
+
+    document.getElementById('tDelBtn' + tIdx).onclick = function() {
+      if (state.tracks.length <= 1) return;
+      state.tracks.splice(tIdx, 1);
+      renderGrids();
+    };
+
+    document.getElementById('tFreq' + tIdx).oninput = async function() {
+      track.freq = parseFloat(this.value);
+      document.getElementById('tFreqTxt' + tIdx).textContent = track.freq;
+      if (track.type === 'gong') {
+        await ensureAudioOn();
+        const now = ctx.currentTime;
+        if (track.activeGong && now < track.activeGong.end) {
+          track.activeGong.list.forEach(item => {
+            item.osc.frequency.setTargetAtTime(track.freq * item.ratio, now, 0.02);
+          });
+        } else if (!state.seqPlaying && (now - lastGongPreview > 0.35)) {
+          lastGongPreview = now;
+          triggerGongSound(track, tIdx, 0);
+        }
+      }
+    };
+
+    document.getElementById('tVol' + tIdx).oninput = function() {
+      track.vol = parseFloat(this.value);
+      document.getElementById('tVolTxt' + tIdx).textContent = track.vol;
+    };
+
+    const gridEl = document.getElementById('tGrid' + tIdx);
     for (let i = 0; i < state.steps; i++) {
       const btn = document.createElement('div');
-      const activeStep = state.patterns[track].at(i) === 1;
+      const activeStep = track.pattern.at(i) === 1;
       btn.className = 'step ' + colorClass + (activeStep ? ' on' : '');
       btn.textContent = i + 1;
       btn.dataset.step = i;
       btn.onclick = async () => {
         await ensureAudioOn();
-        const next = state.patterns[track].at(i) ? 0 : 1;
-        state.patterns[track].splice(i, 1, next);
+        const next = track.pattern.at(i) ? 0 : 1;
+        track.pattern.splice(i, 1, next);
         btn.classList.toggle('on', next === 1);
-        if (next === 1) {
-          if (track === 'kick') triggerKick();
-          if (track === 'pedal') triggerPedal();
-          if (track === 'gong1') triggerGong(1, i);
-          if (track === 'gong2') triggerGong(2, i);
-        }
+        if (next === 1) triggerTrackHit(track, tIdx, i);
       };
-      el.appendChild(btn);
+      gridEl.appendChild(btn);
     }
   });
 }
@@ -595,6 +716,7 @@ function buildPurrUI() {
   });
 }let micStream = null, micAnalyser = null, micData = null;
 let syncSeatBoost = null, syncPedalBoost = null;
+let syncHp1 = null, syncHp2 = null, syncLp1 = null, syncLp2 = null;
 let micSyncOn = false, pcSyncOn = false;
 let micKickOn = false, micPedalOn = false, micGongOn = false;
 let lastMicHit = 0, prevBassEnergy = 0;
@@ -623,24 +745,41 @@ function updateSyncGains() {
   if (syncPedalBoost) syncPedalBoost.gain.setTargetAtTime(2.6 * pSub, ctx.currentTime, 0.03);
 }
 
-function connectSyncStream(stream, isPcMode) {
+function updateSyncFilters() {
+  if (!ctx) return;
+  const lowCut = parseFloat(document.getElementById('syncLowCut').value);
+  const highCut = Math.max(lowCut + 20, parseFloat(document.getElementById('syncHighCut').value));
+  const now = ctx.currentTime;
+  if (syncHp1) syncHp1.frequency.setTargetAtTime(lowCut, now, 0.03);
+  if (syncHp2) syncHp2.frequency.setTargetAtTime(lowCut, now, 0.03);
+  if (syncLp1) syncLp1.frequency.setTargetAtTime(highCut, now, 0.03);
+  if (syncLp2) syncLp2.frequency.setTargetAtTime(highCut, now, 0.03);
+}
+
+function connectSyncStream(stream) {
   const src = ctx.createMediaStreamSource(stream);
-  const cutoff = isPcMode ? 105 : 240;
+  const lowCut = parseFloat(document.getElementById('syncLowCut').value);
+  const highCut = Math.max(lowCut + 20, parseFloat(document.getElementById('syncHighCut').value));
 
-  const lp1 = ctx.createBiquadFilter();
-  lp1.type = 'lowpass';
-  lp1.frequency.value = cutoff;
-  lp1.Q.value = 0.707;
+  syncHp1 = ctx.createBiquadFilter();
+  syncHp1.type = 'highpass';
+  syncHp1.frequency.value = lowCut;
+  syncHp1.Q.value = 0.707;
 
-  const lp2 = ctx.createBiquadFilter();
-  lp2.type = 'lowpass';
-  lp2.frequency.value = cutoff;
-  lp2.Q.value = 0.707;
+  syncHp2 = ctx.createBiquadFilter();
+  syncHp2.type = 'highpass';
+  syncHp2.frequency.value = lowCut;
+  syncHp2.Q.value = 0.707;
 
-  const lp3 = ctx.createBiquadFilter();
-  lp3.type = 'lowpass';
-  lp3.frequency.value = cutoff;
-  lp3.Q.value = 0.707;
+  syncLp1 = ctx.createBiquadFilter();
+  syncLp1.type = 'lowpass';
+  syncLp1.frequency.value = highCut;
+  syncLp1.Q.value = 0.707;
+
+  syncLp2 = ctx.createBiquadFilter();
+  syncLp2.type = 'lowpass';
+  syncLp2.frequency.value = highCut;
+  syncLp2.Q.value = 0.707;
 
   const subPunch = ctx.createBiquadFilter();
   subPunch.type = 'peaking';
@@ -652,20 +791,21 @@ function connectSyncStream(stream, isPcMode) {
   syncPedalBoost = ctx.createGain();
   updateSyncGains();
 
-  src.connect(lp1);
-  lp1.connect(lp2);
-  lp2.connect(lp3);
-  lp3.connect(subPunch);
+  src.connect(syncHp1);
+  syncHp1.connect(syncHp2);
+  syncHp2.connect(syncLp1);
+  syncLp1.connect(syncLp2);
+  syncLp2.connect(subPunch);
   subPunch.connect(syncSeatBoost);
   subPunch.connect(syncPedalBoost);
   syncSeatBoost.connect(seatGain);
   syncPedalBoost.connect(pedalGain);
 
   micAnalyser = ctx.createAnalyser();
-  micAnalyser.fftSize = 256;
+  micAnalyser.fftSize = 512;
   micAnalyser.smoothingTimeConstant = 0.25;
   micData = new Uint8Array(micAnalyser.frequencyBinCount);
-  subPunch.connect(micAnalyser);
+  syncLp2.connect(micAnalyser);
 }
 
 function stopAllSync() {
@@ -685,6 +825,7 @@ function stopAllSync() {
     syncPedalBoost.disconnect();
     syncPedalBoost = null;
   }
+  syncHp1 = syncHp2 = syncLp1 = syncLp2 = null;
   if (micStream) {
     micStream.getTracks().forEach(t => t.stop());
     micStream = null;
@@ -707,7 +848,7 @@ async function toggleMicSync() {
       }
       micStream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints });
       await populateInputDevices();
-      connectSyncStream(micStream, false);
+      connectSyncStream(micStream);
       micSyncOn = true;
       const btn = document.getElementById('micSyncBtn');
       btn.textContent = 'MIC SYNC: ON';
@@ -736,7 +877,7 @@ async function togglePcSync() {
         alert('Check "Also share tab audio" or "Also share system audio" in the popup.');
         return;
       }
-      connectSyncStream(micStream, true);
+      connectSyncStream(micStream);
       pcSyncOn = true;
       const btn = document.getElementById('pcSyncBtn');
       btn.textContent = 'PC AUDIO SYNC: ON';
@@ -754,9 +895,20 @@ function processMicHaptics() {
   if ((!micSyncOn && !pcSyncOn) || !micAnalyser || !ctx) return;
   micAnalyser.getByteFrequencyData(micData);
 
-  const punchBass = (micData.at(0) + micData.at(1)) / 2;
+  const lowCut = parseFloat(document.getElementById('syncLowCut').value);
+  const highCut = Math.max(lowCut + 20, parseFloat(document.getElementById('syncHighCut').value));
+  const binHz = ctx.sampleRate / micAnalyser.fftSize;
+  const startBin = Math.max(0, Math.floor(lowCut / binHz));
+  const endBin = Math.min(micData.length - 1, Math.max(startBin + 1, Math.ceil(highCut / binHz)));
+
+  let peak = 0;
+  for (let b = startBin; b <= endBin; b++) {
+    const val = micData.at(b);
+    if (val > peak) peak = val;
+  }
+
   const sens = parseFloat(document.getElementById('micSens').value) / 65;
-  const level = Math.min(100, Math.round((punchBass / 255) * 100 * sens));
+  const level = Math.min(100, Math.round((peak / 255) * 100 * sens));
 
   document.getElementById('micMeterBar').style.width = level + '%';
   document.getElementById('micLevelTxt').textContent = level + '%';
@@ -770,7 +922,8 @@ function processMicHaptics() {
     if (micKickOn) triggerKick();
     if (micPedalOn) triggerPedal();
     if (micGongOn && level >= Math.min(92, thresh + 18)) {
-      triggerGong(1, Math.floor(Math.random() * 8));
+      const gIdx = state.tracks.findIndex(tr => tr.type === 'gong');
+      if (gIdx >= 0) triggerGongSound(state.tracks.at(gIdx), gIdx, Math.floor(Math.random() * 8));
     }
   }
   prevBassEnergy = level;
@@ -781,10 +934,9 @@ function processMicHaptics() {
   document.querySelectorAll('.step.now').forEach(el => el.classList.remove('now'));
   document.querySelectorAll('.step[data-step="' + s + '"]').forEach(el => el.classList.add('now'));
 
-  if (state.patterns.kick.at(s)) triggerKick();
-  if (state.patterns.pedal.at(s)) triggerPedal();
-  if (state.patterns.gong1.at(s)) triggerGong(1, s);
-  if (state.patterns.gong2.at(s)) triggerGong(2, s);
+  state.tracks.forEach((track, tIdx) => {
+    if (track.pattern.at(s)) triggerTrackHit(track, tIdx, s);
+  });
 
   state.currentStep = (state.currentStep + 1) % state.steps;
   if (state.currentStep === 0) state.loopCount++;
@@ -822,7 +974,7 @@ function updateContinuousStates() {
   });
 }
 
-const STORAGE_KEY = 'steezy_saved_beats_v1';
+const STORAGE_KEY = 'steezy_saved_beats_v2';
 
 function getSavedMap() {
   try {
@@ -847,18 +999,16 @@ function refreshSavedDropdown() {
 }
 
 function captureCurrentBeat() {
+  const savedTracks = state.tracks.map(tr => ({
+    type: tr.type,
+    out: tr.out,
+    freq: tr.freq,
+    vol: tr.vol,
+    pat: tr.pattern.join('')
+  }));
   return {
     steps: state.steps, gongEvolving: state.gongEvolving, bpm: state.bpm,
-    kick: state.patterns.kick.join(''), pedal: state.patterns.pedal.join(''),
-    gong1: state.patterns.gong1.join(''), gong2: state.patterns.gong2.join(''),
-    kickFreq: document.getElementById('kickFreq').value,
-    pedalFreq: document.getElementById('pedalFreq').value,
-    gong1Freq: document.getElementById('gong1Freq').value,
-    gong2Freq: document.getElementById('gong2Freq').value,
-    kickVol: document.getElementById('kickVol').value,
-    pedalVolTrack: document.getElementById('pedalVolTrack').value,
-    gong1Vol: document.getElementById('gong1Vol').value,
-    gong2Vol: document.getElementById('gong2Vol').value,
+    tracks: savedTracks,
     gongDecay: document.getElementById('gongDecay').value,
     gongShimmer: document.getElementById('gongShimmer').value,
     gongBloom: document.getElementById('gongBloom').value,
@@ -877,19 +1027,17 @@ function applyBeatData(d) {
   state.bpm = d.bpm || 105;
   document.getElementById('bpmSlider').value = state.bpm;
   document.getElementById('bpmVal').textContent = state.bpm;
-  if (d.kick) state.patterns.kick = parsePat(d.kick);
-  if (d.pedal) state.patterns.pedal = parsePat(d.pedal);
-  if (d.gong1) state.patterns.gong1 = parsePat(d.gong1);
-  if (d.gong2) state.patterns.gong2 = parsePat(d.gong2);
-  new Array('kickFreq', 'pedalFreq', 'gong1Freq', 'gong2Freq', 'kickVol', 'pedalVolTrack', 'gong1Vol', 'gong2Vol', 'gongShimmer').forEach(id => {
-    if (d[id] !== undefined) {
-      document.getElementById(id).value = d[id];
-      document.getElementById(id + 'Val').textContent = d[id];
-    }
-  });
+
+  if (d.tracks && d.tracks.length > 0) {
+    state.tracks = d.tracks.map(tr => makeTrack(tr.type, tr.out, tr.freq, tr.vol, tr.pat));
+  }
   if (d.gongDecay) {
     document.getElementById('gongDecay').value = d.gongDecay;
     document.getElementById('gongDecayVal').textContent = (d.gongDecay / 10).toFixed(1);
+  }
+  if (d.gongShimmer !== undefined) {
+    document.getElementById('gongShimmer').value = d.gongShimmer;
+    document.getElementById('gongShimmerVal').textContent = d.gongShimmer;
   }
   if (d.gongBloom !== undefined) {
     document.getElementById('gongBloom').value = d.gongBloom;
@@ -953,6 +1101,21 @@ new Array('seatVol', 'pedalVol').forEach(id => {
   };
 });
 
+document.getElementById('addTrackBtn').onclick = function() {
+  const type = document.getElementById('newTrackType').value;
+  if (type === 'kick') state.tracks.push(makeTrack('kick', 'seat', 38, 95, '0000000000000000'));
+  else if (type === 'pedal') state.tracks.push(makeTrack('pedal', 'pedal', 85, 85, '0000000000000000'));
+  else state.tracks.push(makeTrack('gong', 'both', 130, 80, '0000000000000000'));
+  renderGrids();
+};
+
+document.getElementById('strikeAllGongsBtn').onclick = async function() {
+  await ensureAudioOn();
+  state.tracks.forEach((tr, idx) => {
+    if (tr.type === 'gong') triggerGongSound(tr, idx, 0);
+  });
+};
+
 document.getElementById('seqPlayBtn').onclick = async function() {
   await ensureAudioOn();
   state.seqPlaying = !state.seqPlaying;
@@ -980,9 +1143,16 @@ document.getElementById('bpmSlider').oninput = function() {
   document.getElementById('bpmVal').textContent = state.bpm;
 };
 
-new Array('kickFreq', 'pedalFreq', 'gong1Freq', 'gong2Freq', 'kickVol', 'pedalVolTrack', 'gong1Vol', 'gong2Vol', 'gongShimmer', 'micSens', 'micThresh').forEach(id => {
+new Array('gongShimmer', 'micSens', 'micThresh').forEach(id => {
   document.getElementById(id).oninput = function() {
     document.getElementById(id + 'Val').textContent = this.value;
+  };
+});
+
+new Array('syncLowCut', 'syncHighCut').forEach(id => {
+  document.getElementById(id).oninput = function() {
+    document.getElementById(id + 'Val').textContent = this.value;
+    updateSyncFilters();
   };
 });
 
@@ -992,38 +1162,6 @@ new Array('syncSeatGain', 'syncPedalGain').forEach(id => {
     updateSyncGains();
   };
 });
-
-async function handleGongTune(which, val) {
-  await ensureAudioOn();
-  const now = ctx.currentTime;
-  const active = which === 1 ? activeGong1 : activeGong2;
-  if (active && now < active.end) {
-    active.list.forEach(item => {
-      item.osc.frequency.setTargetAtTime(val * item.ratio, now, 0.02);
-    });
-  } else if (!state.seqPlaying && (now - lastGongPreview > 0.35)) {
-    lastGongPreview = now;
-    triggerGong(which, 0);
-  }
-}
-
-document.getElementById('gong1Freq').addEventListener('input', function() {
-  handleGongTune(1, parseFloat(this.value));
-});
-
-document.getElementById('gong2Freq').addEventListener('input', function() {
-  handleGongTune(2, parseFloat(this.value));
-});
-
-document.getElementById('strikeGong1Btn').onclick = async function() {
-  await ensureAudioOn();
-  triggerGong(1, 0);
-};
-
-document.getElementById('strikeGong2Btn').onclick = async function() {
-  await ensureAudioOn();
-  triggerGong(2, 0);
-};
 
 document.getElementById('gongDecay').oninput = function() {
   document.getElementById('gongDecayVal').textContent = (this.value / 10).toFixed(1);
@@ -1043,17 +1181,62 @@ document.querySelectorAll('.seq-preset').forEach(btn => {
   btn.onclick = () => {
     const p = btn.dataset.preset;
     if (p === 'clear') {
-      applyBeatData({ steps: state.steps, gongEvolving: state.gongEvolving, bpm: state.bpm, kick: '0000000000000000', pedal: '0000000000000000', gong1: '0000000000000000', gong2: '0000000000000000' });
+      state.tracks.forEach(tr => { tr.pattern = parsePat('0000000000000000'); });
+      renderGrids();
     } else if (p === 'shaolin') {
-      applyBeatData({ steps: 16, gongEvolving: true, bpm: 88, kick: '1001000010100010', pedal: '0000100000001000', gong1: '1000000000000000', gong2: '0000001000000010', kickFreq: 42, pedalFreq: 95, gong1Freq: 98, gong2Freq: 147, kickVol: 95, pedalVolTrack: 90, gong1Vol: 85, gong2Vol: 85, gongDecay: 150, gongShimmer: 100, gongBloom: 6, gongSpread: 85 });
+      applyBeatData({
+        steps: 16, gongEvolving: true, bpm: 88,
+        tracks: new Array(
+          { type: 'kick', out: 'seat', freq: 42, vol: 95, pat: '1001000010100010' },
+          { type: 'pedal', out: 'pedal', freq: 95, vol: 90, pat: '0000100000001000' },
+          { type: 'gong', out: 'both', freq: 98, vol: 85, pat: '1000000000000000' },
+          { type: 'gong', out: 'both', freq: 147, vol: 85, pat: '0000001000000010' }
+        ),
+        gongDecay: 150, gongShimmer: 100, gongBloom: 6, gongSpread: 85
+      });
     } else if (p === 'deep31') {
-      applyBeatData({ steps: 8, gongEvolving: true, bpm: 40, kick: '1010001100000000', pedal: '1000100000000000', gong1: '1000000000000000', gong2: '1100000000000000', kickFreq: 31, pedalFreq: 100, gong1Freq: 96, gong2Freq: 110, kickVol: 100, pedalVolTrack: 100, gong1Vol: 85, gong2Vol: 85, gongDecay: 150, gongShimmer: 100, gongBloom: 6, gongSpread: 85 });
+      applyBeatData({
+        steps: 8, gongEvolving: true, bpm: 40,
+        tracks: new Array(
+          { type: 'kick', out: 'seat', freq: 31, vol: 100, pat: '1010001100000000' },
+          { type: 'pedal', out: 'pedal', freq: 100, vol: 100, pat: '1000100000000000' },
+          { type: 'gong', out: 'both', freq: 96, vol: 85, pat: '1000000000000000' },
+          { type: 'gong', out: 'both', freq: 110, vol: 85, pat: '1100000000000000' }
+        ),
+        gongDecay: 150, gongShimmer: 100, gongBloom: 6, gongSpread: 85
+      });
     } else if (p === 'accident') {
-      applyBeatData({ steps: 8, gongEvolving: true, bpm: 40, kick: '1010001100000000', pedal: '1000000000000000', gong1: '1000000000000000', gong2: '1100000000000000', kickFreq: 56, pedalFreq: 88, gong1Freq: 122, gong2Freq: 146, kickVol: 95, pedalVolTrack: 85, gong1Vol: 85, gong2Vol: 85, gongDecay: 80, gongShimmer: 60, gongBloom: 4, gongSpread: 75 });
+      applyBeatData({
+        steps: 8, gongEvolving: true, bpm: 40,
+        tracks: new Array(
+          { type: 'kick', out: 'seat', freq: 56, vol: 95, pat: '1010001100000000' },
+          { type: 'pedal', out: 'pedal', freq: 88, vol: 85, pat: '1000000000000000' },
+          { type: 'gong', out: 'both', freq: 122, vol: 85, pat: '1000000000000000' },
+          { type: 'gong', out: 'both', freq: 146, vol: 85, pat: '1100000000000000' }
+        ),
+        gongDecay: 80, gongShimmer: 60, gongBloom: 4, gongSpread: 75
+      });
     } else if (p === 'groove') {
-      applyBeatData({ steps: 16, gongEvolving: false, bpm: 105, kick: '1000100010001000', pedal: '0000100000001000', gong1: '1000001000001000', gong2: '0000100000001010', kickFreq: 38, pedalFreq: 85, gong1Freq: 110, gong2Freq: 165, kickVol: 95, pedalVolTrack: 85, gong1Vol: 80, gong2Vol: 80, gongDecay: 45, gongShimmer: 55, gongBloom: 2, gongSpread: 60 });
+      applyBeatData({
+        steps: 16, gongEvolving: false, bpm: 105,
+        tracks: new Array(
+          { type: 'kick', out: 'seat', freq: 38, vol: 95, pat: '1000100010001000' },
+          { type: 'pedal', out: 'pedal', freq: 85, vol: 85, pat: '0000100000001000' },
+          { type: 'gong', out: 'both', freq: 110, vol: 80, pat: '1000001000001000' },
+          { type: 'gong', out: 'both', freq: 165, vol: 80, pat: '0000100000001010' }
+        ),
+        gongDecay: 45, gongShimmer: 55, gongBloom: 2, gongSpread: 60
+      });
     } else if (p === 'heart') {
-      applyBeatData({ steps: 16, gongEvolving: false, bpm: 72, kick: '1010000010100000', pedal: '0010000000100000', gong1: '1000000010000000', gong2: '0000000000000000', kickFreq: 34, pedalFreq: 75, gong1Freq: 90, gong2Freq: 135, kickVol: 95, pedalVolTrack: 85, gong1Vol: 80, gong2Vol: 80, gongDecay: 55, gongShimmer: 45, gongBloom: 0, gongSpread: 50 });
+      applyBeatData({
+        steps: 16, gongEvolving: false, bpm: 72,
+        tracks: new Array(
+          { type: 'kick', out: 'seat', freq: 34, vol: 95, pat: '1010000010100000' },
+          { type: 'pedal', out: 'pedal', freq: 75, vol: 85, pat: '0010000000100000' },
+          { type: 'gong', out: 'both', freq: 90, vol: 80, pat: '1000000010000000' }
+        ),
+        gongDecay: 55, gongShimmer: 45, gongBloom: 0, gongSpread: 50
+      });
     }
   };
 });document.getElementById('micSyncBtn').onclick = toggleMicSync;
