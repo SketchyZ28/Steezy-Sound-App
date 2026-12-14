@@ -372,14 +372,24 @@ function stopGameSync() {
 async function startGameSync(mode) {
   await ensureAudio();
   stopGameSync();
+  const statusEl = document.getElementById('bassMeterVal');
   try {
     if (mode === 'MIC') {
       const devId = document.getElementById('syncInputSel').value;
-      const audioConstraints = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
-      if (devId) audioConstraints.deviceId = { exact: devId };
-      syncStream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints });
+      const raw = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+      if (devId) raw.deviceId = { exact: devId };
+      try {
+        syncStream = await navigator.mediaDevices.getUserMedia({ audio: raw });
+      } catch (err) {
+        syncStream = await navigator.mediaDevices.getUserMedia({ audio: devId ? { deviceId: { exact: devId } } : true });
+      }
     } else {
       syncStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+      if (!syncStream.getAudioTracks().length) {
+        stopGameSync();
+        statusEl.textContent = 'NO AUDIO (CHECK SHARE AUDIO)';
+        return;
+      }
     }
     syncSrc = ctx.createMediaStreamSource(syncStream);
     syncHp = ctx.createBiquadFilter(); syncHp.type = 'highpass'; syncHp.frequency.value = parseFloat(document.getElementById('syncHp').value);
@@ -400,8 +410,12 @@ async function startGameSync(mode) {
     const btn = document.getElementById(mode === 'MIC' ? 'micSyncBtn' : 'pcSyncBtn');
     btn.textContent = mode === 'MIC' ? 'MIC SYNC: ON' : 'PC AUDIO SYNC: ON';
     btn.classList.add('active');
-  } catch (e) { stopGameSync(); }
+  } catch (e) {
+    stopGameSync();
+    statusEl.textContent = 'ERR: ' + (e.name || 'BLOCKED');
+  }
 }
+
 
 setInterval(() => {
   if (syncMode === 'OFF' || !syncAnalyser || !ctx) return;
