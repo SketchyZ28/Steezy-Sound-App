@@ -1,0 +1,74 @@
+:root {
+  --bg: #0f1115;
+  --card: #181c23;
+  --border: #2a303c;
+  --accent: #00e5ff;
+  --seat: #ff5252;
+  --pedal: #69f0ae;
+  --gong: #ffd740;
+  --text: #f0f4f8;
+  --muted: #8b95a5;
+}
+* { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+body {
+  forced-color-adjust: none;
+  margin: 0 auto; max-width: 900px; padding: 12px; background: var(--bg); color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding-bottom: 10px; border-bottom: 1px solid var(--border); margin-bottom: 12px;
+}
+h1 { font-size: 1.15rem; margin: 0; letter-spacing: 0.5px; color: var(--accent); }
+.power-btn {
+  background: #232934; color: var(--text); border: 1px solid var(--border);
+  padding: 8px 14px; border-radius: 8px; font-weight: 700; font-size: 0.9rem; cursor: pointer;
+}
+.power-btn.active { background: #00c853; color: #000; border-color: #00c853; }
+.tabs { display: flex; gap: 6px; margin-bottom: 12px; overflow-x: auto; }
+.tab {
+  flex: 1; padding: 10px 4px; background: var(--card); border: 1px solid var(--border);
+  color: var(--muted); border-radius: 8px; font-weight: 600; font-size: 0.78rem; text-align: center; cursor: pointer; white-space: nowrap;
+}
+.tab.active { border-color: var(--accent); color: var(--accent); background: #16222a; }
+.panel { display: none; }
+.panel.active { display: block; }.card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+.row:last-child { margin-bottom: 0; }
+label { font-size: 0.82rem; color: var(--muted); font-weight: 600; }
+input[type=range] { width: 100%; accent-color: var(--accent); height: 22px; cursor: pointer; }
+.btn-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.btn-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+button.ctrl {
+  background: #232934; color: var(--text); border: 1px solid var(--border);
+  padding: 9px 8px; border-radius: 8px; font-size: 0.82rem; font-weight: 600; cursor: pointer;
+}
+button.ctrl.active { background: var(--accent); color: #000; border-color: var(--accent); }
+button.mute.muted { background: #b71c1c; color: #fff; border-color: #ff5252; }
+.seq-header { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; }
+.step-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin-bottom: 10px; }
+.step {
+  height: 38px; background: #222731; border: 1px solid var(--border); border-radius: 6px;
+  display: flex; align-items: center; justify-content: center; font-size: 0.8rem; color: var(--muted); font-weight: 700; cursor: pointer;
+}
+.step.seat.on { background: var(--seat) !important; color: #000 !important; border-color: var(--seat) !important; }
+.step.pedal.on { background: var(--pedal) !important; color: #000 !important; border-color: var(--pedal) !important; }
+.step.gong.on { background: var(--gong) !important; color: #000 !important; border-color: var(--gong) !important; }
+.step.now { outline: 2px solid #ffffff; outline-offset: -2px; }
+.badge-seat { color: var(--seat); }
+.badge-pedal { color: var(--pedal); }
+.badge-gong { color: var(--gong); }
+.gong-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.gong-key {
+  height: 110px; background: linear-gradient(180deg, #232934 0%, #1a1f28 100%);
+  border: 1px solid #3a4252; border-radius: 10px; padding: 8px 6px;
+  display: flex; flex-direction: column; justify-content: space-between; align-items: center;
+  text-align: center; cursor: pointer; touch-action: manipulation; transition: transform 0.05s, border-color 0.1s;
+}
+.gong-key.active {
+  border-color: var(--gong); background: linear-gradient(180deg, #3d3318 0%, #262114 100%);
+  transform: scale(0.97); box-shadow: 0 0 12px rgba(255, 215, 64, 0.35);
+}
+.gong-key .gk-name { font-size: 0.88rem; font-weight: 800; color: var(--gong); }
+.gong-key .gk-sub { font-size: 0.72rem; color: var(--text); font-weight: 600; }
+.gong-key .gk-hz { font-size: 0.7rem; color: var(--muted); }
