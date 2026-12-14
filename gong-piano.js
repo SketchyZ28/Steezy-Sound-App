@@ -178,3 +178,129 @@ document.getElementById('gpRouteBtn').onclick = function() {
 document.getElementById('gpDampenBtn').onclick = dampenAllGongs;
 
 renderGongKeys();
+
+const gpLoop = { recording: false, overdubbing: false, playing: false, startTime: 0, cycleStart: 0, duration: 0, events: [], timers: [], loopInterval: null };
+
+function stopGpLoopPlayback() {
+  gpLoop.playing = false; gpLoop.overdubbing = false;
+  clearInterval(gpLoop.loopInterval);
+  gpLoop.timers.forEach(t => clearTimeout(t));
+  gpLoop.timers = [];
+  const pBtn = document.getElementById('gpLoopPlayBtn');
+  if (pBtn) { pBtn.textContent = 'PLAY LOOP'; pBtn.classList.remove('active'); }
+  const dBtn = document.getElementById('gpDubBtn');
+  if (dBtn) { dBtn.textContent = 'OVERDUB'; dBtn.classList.remove('active'); }
+}
+
+function startGpLoopPlayback() {
+  if (!gpLoop.events.length || gpLoop.duration <= 50) return;
+  const wasDub = gpLoop.overdubbing;
+  stopGpLoopPlayback();
+  gpLoop.playing = true; gpLoop.overdubbing = wasDub;
+  const pBtn = document.getElementById('gpLoopPlayBtn');
+  pBtn.textContent = 'STOP LOOP'; pBtn.classList.add('active');
+  if (wasDub) { const dBtn = document.getElementById('gpDubBtn'); dBtn.textContent = 'DUBBING...'; dBtn.classList.add('active'); }
+
+  const scheduleCycle = () => {
+    gpLoop.cycleStart = performance.now();
+    gpLoop.events.forEach(ev => {
+      const t = setTimeout(() => {
+        if (!gpLoop.playing) return;
+        const prevOct = gpState.octave, prevMal = gpState.mallet;
+        gpState.octave = ev.oct; gpState.mallet = ev.mallet;
+        origPlayGongKey(ev.hz, ev.vel, ev.swell);
+        gpState.octave = prevOct; gpState.mallet = prevMal;
+      }, ev.time);
+      gpLoop.timers.push(t);
+    });
+  };
+  scheduleCycle();
+  gpLoop.loopInterval = setInterval(scheduleCycle, gpLoop.duration);
+}
+
+const origPlayGongKey = playGongKey;
+playGongKey = function(baseHz, velocity, isSwell) {
+  if (gpLoop.recording) {
+    gpLoop.events.push({ time: performance.now() - gpLoop.startTime, hz: baseHz, vel: velocity, swell: isSwell, oct: gpState.octave, mallet: gpState.mallet });
+  } else if (gpLoop.overdubbing && gpLoop.playing && gpLoop.duration > 0) {
+    const offset = (performance.now() - gpLoop.cycleStart) % gpLoop.duration;
+    gpLoop.events.push({ time: offset, hz: baseHz, vel: velocity, swell: isSwell, oct: gpState.octave, mallet: gpState.mallet });
+  }
+  return origPlayGongKey(baseHz, velocity, isSwell);
+};
+document.getElementById('gpSavedWrap').innerHTML = '<select id="gpSavedSelect" style="width:100%;padding:9px;border-radius:8px;border:1px solid var(--border);background:#222731;color:var(--text);font-size:0.82rem;"><option value="">-- Saved Gong Loops --</option></select>';
+
+function refreshGpLoops() {
+  const sel = document.getElementById('gpSavedSelect');
+  const saved = JSON.parse(localStorage.getItem('steezyGongLoops') || '{}');
+  sel.innerHTML = '<option value="">-- Saved Gong Loops --</option>';
+  Object.keys(saved).forEach(k => {
+    const opt = document.createElement('option'); opt.value = k; opt.textContent = k; sel.appendChild(opt);
+  });
+}
+
+document.getElementById('gpRecBtn').onclick = async function() {
+  await ensureAudio();
+  if (!gpLoop.recording) {
+    stopGpLoopPlayback();
+    gpLoop.events = []; gpLoop.startTime = performance.now(); gpLoop.recording = true;
+    this.textContent = 'STOP REC'; this.classList.add('active');
+    document.getElementById('gpActiveNote').textContent = 'RECORDING...';
+  } else {
+    gpLoop.recording = false; gpLoop.duration = performance.now() - gpLoop.startTime;
+    this.textContent = 'REC LOOP'; this.classList.remove('active');
+    document.getElementById('gpActiveNote').textContent = 'LOOP (' + (gpLoop.duration / 1000).toFixed(1) + 's)';
+    if (gpLoop.events.length) startGpLoopPlayback();
+  }
+};
+
+document.getElementById('gpDubBtn').onclick = async function() {
+  await ensureAudio();
+  if (!gpLoop.events.length || gpLoop.duration <= 50) return;
+  if (!gpLoop.playing) { gpLoop.overdubbing = true; startGpLoopPlayback(); return; }
+  gpLoop.overdubbing = !gpLoop.overdubbing;
+  this.textContent = gpLoop.overdubbing ? 'DUBBING...' : 'OVERDUB';
+  this.classList.toggle('active', gpLoop.overdubbing);
+};
+
+document.getElementById('gpLoopPlayBtn').onclick = async function() {
+  await ensureAudio();
+  if (gpLoop.playing) stopGpLoopPlayback();
+  else startGpLoopPlayback();
+};
+
+document.getElementById('gpLoopClearBtn').onclick = () => {
+  gpLoop.recording = false; stopGpLoopPlayback(); gpLoop.events = []; gpLoop.duration = 0;
+  document.getElementById('gpRecBtn').textContent = 'REC LOOP'; document.getElementById('gpRecBtn').classList.remove('active');
+  document.getElementById('gpActiveNote').textContent = 'LOOP CLEARED';
+};
+
+document.getElementById('gpSaveLoopBtn').onclick = () => {
+  if (!gpLoop.events.length) return;
+  const name = prompt('Name this gong loop:');
+  if (!name || !name.trim()) return;
+  const saved = JSON.parse(localStorage.getItem('steezyGongLoops') || '{}');
+  saved[name.trim()] = { duration: gpLoop.duration, events: gpLoop.events };
+  localStorage.setItem('steezyGongLoops', JSON.stringify(saved));
+  refreshGpLoops();
+};
+
+document.getElementById('gpLoadLoopBtn').onclick = () => {
+  const name = document.getElementById('gpSavedSelect').value;
+  const saved = JSON.parse(localStorage.getItem('steezyGongLoops') || '{}');
+  if (!saved[name]) return;
+  stopGpLoopPlayback();
+  gpLoop.duration = saved[name].duration; gpLoop.events = saved[name].events;
+  document.getElementById('gpActiveNote').textContent = 'LOADED: ' + name;
+  startGpLoopPlayback();
+};
+
+document.getElementById('gpDelLoopBtn').onclick = () => {
+  const name = document.getElementById('gpSavedSelect').value;
+  const saved = JSON.parse(localStorage.getItem('steezyGongLoops') || '{}');
+  delete saved[name];
+  localStorage.setItem('steezyGongLoops', JSON.stringify(saved));
+  refreshGpLoops();
+};
+
+refreshGpLoops();
