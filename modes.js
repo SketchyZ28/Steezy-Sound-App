@@ -344,3 +344,100 @@ document.getElementById('cToneBtn').onclick = async function() {
   await ensureAudio(); customOn = !customOn; this.textContent = customOn ? 'CUSTOM TONE: ON' : 'CUSTOM TONE: OFF'; this.classList.toggle('active', customOn);
   customGain.gain.setTargetAtTime(customOn ? 0.5 : 0, ctx.currentTime, 0.05);
 };
+document.getElementById('syncInputWrap').innerHTML = '<select id="syncInputSel" style="width:100%;padding:9px;border-radius:8px;border:1px solid var(--border);background:#222731;color:var(--text);font-size:0.82rem;"><option value="">Default Audio Input</option></select>';
+
+document.getElementById('syncSlidersBox').innerHTML =
+  '<div class="row"><label style="flex:1;">LOW CUT: <span id="syncHpVal">24</span> Hz</label><input type="range" id="syncHp" min="15" max="60" value="24" style="flex:2;"></div>' +
+  '<div class="row"><label style="flex:1;">HIGH CUT: <span id="syncLpVal">95</span> Hz</label><input type="range" id="syncLp" min="50" max="180" value="95" style="flex:2;"></div>' +
+  '<div class="row"><label style="flex:1;">NOISE GATE: <span id="syncGateVal">18</span>%</label><input type="range" id="syncGate" min="2" max="80" value="18" style="flex:2;"></div>' +
+  '<div class="row"><label style="flex:1;">SUB TONE: <span id="syncSubHzVal">38</span> Hz</label><input type="range" id="syncSubHz" min="22" max="75" value="38" style="flex:2;"></div>' +
+  '<div class="row"><label style="flex:1;">SEAT PUNCH: <span id="syncSeatVal">95</span>%</label><input type="range" id="syncSeat" min="0" max="150" value="95" style="flex:2;"></div>' +
+  '<div class="row"><label style="flex:1;">PEDAL PUNCH: <span id="syncPedalVal">75</span>%</label><input type="range" id="syncPedal" min="0" max="150" value="75" style="flex:2;"></div>';
+
+let syncStream = null, syncSrc = null, syncHp = null, syncLp = null, syncAnalyser = null;
+let syncSubOsc = null, syncSeatG = null, syncPedalG = null, syncMode = 'OFF', syncData = null;
+
+function stopGameSync() {
+  syncMode = 'OFF';
+  if (syncStream) { syncStream.getTracks().forEach(t => t.stop()); syncStream = null; }
+  if (syncSrc) { try { syncSrc.disconnect(); } catch (e) {} syncSrc = null; }
+  if (syncSeatG && ctx) syncSeatG.gain.setTargetAtTime(0, ctx.currentTime, 0.03);
+  if (syncPedalG && ctx) syncPedalG.gain.setTargetAtTime(0, ctx.currentTime, 0.03);
+  const mBtn = document.getElementById('micSyncBtn'), pBtn = document.getElementById('pcSyncBtn');
+  mBtn.textContent = 'MIC SYNC: OFF'; mBtn.classList.remove('active');
+  pBtn.textContent = 'PC AUDIO SYNC: OFF'; pBtn.classList.remove('active');
+  document.getElementById('bassMeterBar').style.width = '0%';
+  document.getElementById('bassMeterVal').textContent = '0%';
+}
+async function startGameSync(mode) {
+  await ensureAudio();
+  stopGameSync();
+  try {
+    if (mode === 'MIC') {
+      const devId = document.getElementById('syncInputSel').value;
+      const audioConstraints = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+      if (devId) audioConstraints.deviceId = { exact: devId };
+      syncStream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints });
+    } else {
+      syncStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+    }
+    syncSrc = ctx.createMediaStreamSource(syncStream);
+    syncHp = ctx.createBiquadFilter(); syncHp.type = 'highpass'; syncHp.frequency.value = parseFloat(document.getElementById('syncHp').value);
+    syncLp = ctx.createBiquadFilter(); syncLp.type = 'lowpass'; syncLp.frequency.value = parseFloat(document.getElementById('syncLp').value);
+    syncAnalyser = ctx.createAnalyser(); syncAnalyser.fftSize = 256; syncAnalyser.smoothingTimeConstant = 0.45;
+    syncData = new Uint8Array(syncAnalyser.frequencyBinCount);
+    syncSrc.connect(syncHp); syncHp.connect(syncLp); syncLp.connect(syncAnalyser);
+
+    if (!syncSubOsc) {
+      syncSubOsc = ctx.createOscillator(); syncSeatG = ctx.createGain(); syncPedalG = ctx.createGain();
+      syncSubOsc.type = 'sine'; syncSubOsc.frequency.value = parseFloat(document.getElementById('syncSubHz').value);
+      syncSeatG.gain.value = 0; syncPedalG.gain.value = 0;
+      syncSubOsc.connect(syncSeatG); syncSubOsc.connect(syncPedalG);
+      syncSeatG.connect(seatGain); syncPedalG.connect(pedalGain);
+      syncSubOsc.start();
+    }
+    syncMode = mode;
+    const btn = document.getElementById(mode === 'MIC' ? 'micSyncBtn' : 'pcSyncBtn');
+    btn.textContent = mode === 'MIC' ? 'MIC SYNC: ON' : 'PC AUDIO SYNC: ON';
+    btn.classList.add('active');
+  } catch (e) { stopGameSync(); }
+}
+
+setInterval(() => {
+  if (syncMode === 'OFF' || !syncAnalyser || !ctx) return;
+  syncAnalyser.getByteTimeDomainData(syncData);
+  let sum = 0;
+  for (let i = 0; i < syncData.length; i++) { const v = (syncData[i] - 128) / 128; sum += v * v; }
+  const rms = Math.min(100, Math.round(Math.sqrt(sum / syncData.length) * 380));
+  document.getElementById('bassMeterBar').style.width = rms + '%';
+  document.getElementById('bassMeterVal').textContent = rms + '%';
+  const gate = parseInt(document.getElementById('syncGate').value);
+  const drive = rms > gate ? Math.min(1, (rms - gate) / Math.max(15, 100 - gate)) : 0;
+  const sPunch = parseInt(document.getElementById('syncSeat').value) / 100;
+  const pPunch = parseInt(document.getElementById('syncPedal').value) / 100;
+  syncSeatG.gain.setTargetAtTime(drive * sPunch, ctx.currentTime, 0.015);
+  syncPedalG.gain.setTargetAtTime(drive * pPunch, ctx.currentTime, 0.015);
+}, 25);
+
+document.getElementById('micSyncBtn').onclick = () => syncMode === 'MIC' ? stopGameSync() : startGameSync('MIC');
+document.getElementById('pcSyncBtn').onclick = () => syncMode === 'PC' ? stopGameSync() : startGameSync('PC');
+document.getElementById('scanInputBtn').onclick = async () => {
+  try {
+    const tmp = await navigator.mediaDevices.getUserMedia({ audio: true });
+    tmp.getTracks().forEach(t => t.stop());
+    const devs = await navigator.mediaDevices.enumerateDevices();
+    const sel = document.getElementById('syncInputSel');
+    sel.innerHTML = '<option value="">Default Audio Input</option>';
+    devs.filter(d => d.kind === 'audioinput').forEach((d, i) => {
+      const opt = document.createElement('option'); opt.value = d.deviceId; opt.textContent = d.label || 'Mic Input ' + (i + 1); sel.appendChild(opt);
+    });
+  } catch (e) {}
+};
+['syncHp', 'syncLp', 'syncGate', 'syncSubHz', 'syncSeat', 'syncPedal'].forEach(id => {
+  document.getElementById(id).oninput = function() {
+    document.getElementById(id + 'Val').textContent = this.value;
+    if (id === 'syncHp' && syncHp) syncHp.frequency.setTargetAtTime(parseFloat(this.value), ctx.currentTime, 0.02);
+    if (id === 'syncLp' && syncLp) syncLp.frequency.setTargetAtTime(parseFloat(this.value), ctx.currentTime, 0.02);
+    if (id === 'syncSubHz' && syncSubOsc) syncSubOsc.frequency.setTargetAtTime(parseFloat(this.value), ctx.currentTime, 0.02);
+  };
+});
